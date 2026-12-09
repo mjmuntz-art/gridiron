@@ -233,6 +233,9 @@ def describe(e):
 
 # ------------------------------------------------------------------ timeline
 INTRO, OUTRO = 5.0, 9.0
+LINEUP = 0.6                       # players walk to their new spots, down & distance marker shows
+
+
 def play_len(e):
     k = e["kind"]
     if k in ("kneel", "spike"):
@@ -253,7 +256,7 @@ for i, e in enumerate(EV):
     if i and EV[i - 1]["q"] != e["q"]:
         SEG.append(dict(type="break", t0=t, t1=t + 2.2, q=e["q"], i=i))
         t += 2.2
-    d = play_len(e)
+    d = play_len(e) + LINEUP
     SEG.append(dict(type="play", t0=t, t1=t + d, i=i))
     t += d
 TOTAL = t + OUTRO
@@ -367,7 +370,11 @@ def lerp(a, b, t):
 
 def ease(t):
     t = max(0.0, min(1.0, t))
-    return t * t * (3 - 2 * t)
+    return t * t * t * (t * (6 * t - 15) + 10)      # smootherstep: no jerk at the start or end
+
+
+def bez(p0, p1, p2, t):
+    return (1 - t) ** 2 * p0 + 2 * (1 - t) * t * p1 + t * t * p2
 
 
 def formation(e):
@@ -378,12 +385,12 @@ def formation(e):
     ol = [x[2] for x in LU.get(off, {}).get("ol", [])] + [None] * 5
     dl = [x[2] for x in LU.get(de, {}).get("def", [])] + [None] * 11
     qb = QB[off]
-    O = [dict(id=f"ol{i}", du=-0.6, v=vb + dv, n=ol[i] or "", role="ol") for i, dv in enumerate((-4, -2, 0, 2, 4))]
-    O += [dict(id="te", du=-1.0, v=vb + 6.3, n="", role="te"), dict(id="qb", du=-5.0, v=vb, n=pnum(qb, "QB"), role="qb"),
-          dict(id="rb", du=-5.2, v=vb - 2.2, n="", role="rb"), dict(id="wr1", du=-1.0, v=7.0, n="", role="wr"),
+    O = [dict(id=f"ol{i}", du=-0.6, v=vb + dv, n=ol[i] or "", role="ol") for i, dv in enumerate((-5.0, -2.5, 0, 2.5, 5.0))]
+    O += [dict(id="te", du=-1.2, v=vb + 7.8, n="", role="te"), dict(id="qb", du=-5.0, v=vb, n=pnum(qb, "QB"), role="qb"),
+          dict(id="rb", du=-5.4, v=vb - 2.8, n="", role="rb"), dict(id="wr1", du=-1.0, v=7.0, n="", role="wr"),
           dict(id="wr2", du=-1.5, v=vb + 11.5, n="", role="wr"), dict(id="wr3", du=-1.0, v=FIELD_W - 7.0, n="", role="wr")]
-    D = [dict(id=f"dl{i}", du=1.1, v=vb + dv, n=dl[i] or "", role="dl") for i, dv in enumerate((-5.2, -1.8, 1.8, 5.2))]
-    D += [dict(id="lb0", du=5.0, v=vb - 3.5, n=dl[4] or "", role="lb"), dict(id="lb1", du=5.0, v=vb + 3.5, n=dl[5] or "", role="lb"),
+    D = [dict(id=f"dl{i}", du=1.1, v=vb + dv, n=dl[i] or "", role="dl") for i, dv in enumerate((-6.3, -2.2, 2.2, 6.3))]
+    D += [dict(id="lb0", du=5.5, v=vb - 4.5, n=dl[4] or "", role="lb"), dict(id="lb1", du=5.5, v=vb + 4.5, n=dl[5] or "", role="lb"),
           dict(id="cb0", du=6.5, v=7.0, n=dl[6] or "", role="cb"), dict(id="cb1", du=6.5, v=FIELD_W - 7.0, n=dl[7] or "", role="cb"),
           dict(id="nb", du=5.5, v=vb + 11.5, n=dl[8] or "", role="cb"), dict(id="s0", du=12.0, v=vb - 9, n=dl[9] or "", role="s"),
           dict(id="s1", du=13.0, v=vb + 9, n=dl[10] or "", role="s")]
@@ -439,17 +446,12 @@ def play_positions(e, t):
             ball = [qb["du"], qb["v"], 0.6]
             return O, D, ball, True
         lane = vb + (3.5 if (int(e["i"]) % 2) else -3.5) + (0 if k == "run" else 4)
-        mid_du = 0.5
-        a1 = 0.25
-        s1, s2 = ease(tt / a1) if tt < a1 else 1, ease((tt - a1) / (1 - a1)) if tt > a1 else 0
-        if tt <= a1:
-            car["du"], car["v"] = lerp(car["du"], mid_du, s1), lerp(car["v"], lane, s1)
-        else:
-            car["du"], car["v"] = lerp(mid_du, y, s2), lerp(lane, lane + (2.5 if y > 8 else 0.8), s2)
+        u = ease(tt)
+        du0, v0 = car["du"], car["v"]
+        car["du"] = bez(du0, 0.8, y, u)
+        car["v"] = bez(v0, lane, lane + (2.5 if y > 8 else 0.8), u)
         ball = [car["du"], car["v"], 1.0]
-        for p in D:
-            if p["role"] in ("lb", "s", "nb", "cb"):
-                mv(p, y + 0.6 * (1 if p["du"] > y else -0.2), lerp(p["v"], car["v"], 0.6), 0.2, 1.0)
+        pursue(O, D, car, ball, tt, 0.15)
         return O, D, ball, True
     if k == "sack":
         mv(qb, -7.0, vb, 0, 0.35)
@@ -467,7 +469,8 @@ def play_positions(e, t):
         catch_v = lerp(rec["v"], vb + (rec["v"] - vb) * 0.55, 0.5)
         throw, arrive = 0.38, 0.62
         s_route = ease(tt / arrive)
-        rec["du"], rec["v"] = lerp(rec["du"], catch_du, s_route), lerp(rec["v"], catch_v, s_route)
+        r0du, r0v = rec["du"], rec["v"]
+        rec["du"], rec["v"] = bez(r0du, catch_du * 0.75, catch_du, s_route), bez(r0v, r0v, catch_v, s_route)
         cover = min((p for p in D if p["role"] in ("cb", "s", "lb")), key=lambda p: abs(p["v"] - rec["v"]) + abs(p["du"] - catch_du))
         cover["du"], cover["v"] = lerp(cover["du"], catch_du + 1.2, s_route), lerp(cover["v"], catch_v + 1.0, s_route)
         if tt < throw:
@@ -482,15 +485,19 @@ def play_positions(e, t):
                 rec["du"] = lerp(catch_du, y, s)
                 rec["v"] = lerp(catch_v, catch_v + (1.5 if y > catch_du + 3 else 0), s)
                 ball = [rec["du"], rec["v"], 1.0]
-                for p in D:
-                    if p["role"] in ("s", "cb", "lb") and p is not cover:
-                        p["du"], p["v"] = lerp(p["du"], y + 1, s * 0.6), lerp(p["v"], rec["v"], s * 0.4)
-                cover["du"] = lerp(cover["du"], y + 0.5, s)
+                cover["du"], cover["v"] = lerp(cover["du"], y + 0.6, s), lerp(cover["v"], rec["v"] + 0.8, s)
             elif r == "INT":
                 cover["du"] = lerp(catch_du + 1.2, catch_du - 6, s)
                 ball = [cover["du"], cover["v"], 1.0]
             else:
                 ball = [lerp(catch_du, catch_du + 3, s), catch_v + 0.8, max(0.0, 1.5 * (1 - s))]
+        cover["_set"] = True
+        if k == "complete" and r != "INT":
+            pursue(O, D, rec, ball, tt, 0.45)
+        else:
+            for p in O:
+                if p["role"] in ("wr", "te") and p is not rec:
+                    p["du"] += 6.0 * ease(tt)
         return O, D, ball, True
     if k == "punt":
         mv(qb, -14.0, vb, 0, 0.2)
@@ -516,6 +523,28 @@ def play_positions(e, t):
     return O, D, ball, True
 
 
+def pursue(O, D, carrier, ball, tt, start=0.35):
+    """Defenders flow to the ball carrier, other offensive players keep running/blocking downfield."""
+    if carrier is None:
+        return
+    s = ease((tt - start) / (1 - start)) if tt > start else 0.0
+    if s <= 0:
+        return
+    for k, p in enumerate(D):
+        if p is carrier or p.get("_set"):
+            continue
+        lag = {"dl": 2.5, "lb": 1.6, "cb": 1.2, "nb": 1.2, "s": 1.0}.get(p["role"], 1.5)
+        side = ((k % 5) - 2) * 1.6
+        tdu = ball[0] + (lag if p["du"] > ball[0] else -lag * 0.6)
+        tv = ball[1] + side
+        p["du"], p["v"] = lerp(p["du"], tdu, s * 0.85), lerp(p["v"], tv, s * 0.7)
+    for p in O:
+        if p is carrier or p["role"] in ("qb",):
+            continue
+        fwd = 7.0 if p["role"] in ("wr", "te") else 2.0
+        p["du"] = p["du"] + fwd * s
+
+
 def to_abs(e, du, v):
     """Offense-local (du from the ball, v) -> absolute field A (yards from AWAY goal line), v."""
     a_ball = (100 - e["yl"]) if e["off"] == AWAY else e["yl"]
@@ -524,28 +553,38 @@ def to_abs(e, du, v):
     return a_ball + d * du, vv
 
 
-def draw_players(cv, m, e, O, D, ball):
-    pts = []
-    for p, t in [(p, e["off"]) for p in O] + [(p, HOME if e["off"] == AWAY else AWAY) for p in D]:
+def abs_players(e, O, D):
+    de = HOME if e["off"] == AWAY else AWAY
+    out = []
+    for p in O:
         a, v = to_abs(e, p["du"], p["v"])
-        x, y = project(m, a, v)
-        s = yard_px(m, a, v)
-        pts.append((y, x, s, t, p))
-    pts.sort(key=lambda q: q[0])
-    for y, x, s, t, p in pts:
-        r = max(8.0, s * 0.72)
+        out.append(dict(id="o_" + p["id"], a=a, v=v, team=e["off"], n=p["n"], hi=p.get("hi")))
+    for p in D:
+        a, v = to_abs(e, p["du"], p["v"])
+        out.append(dict(id="d_" + p["id"], a=a, v=v, team=de, n=p["n"], hi=False))
+    return out
+
+
+def draw_players(cv, m, plist, ball):
+    pts = []
+    for q in plist:
+        x, y = project(m, q["a"], q["v"])
+        pts.append((y, x, yard_px(m, q["a"], q["v"]), q))
+    pts.sort(key=lambda z: z[0])
+    for y, x, s, q in pts:
+        t = q["team"]
+        r = max(12.0, s * 1.05)
         cv.drawOval(skia.Rect.MakeXYWH(x - r, y + r * 0.35, 2 * r, r * 0.7), paint("#000000", 80))
         cv.drawCircle(x, y, r, paint(TC[t]["p"]))
-        cv.drawCircle(x, y, r, paint(AMB if p.get("hi") else TC[t]["s"], 255, stroke=max(2.0, r * 0.16)))
-        if r > 10 and p["n"]:
-            text(cv, p["n"], x, y + r * 0.36, "bc8", r * 1.0, "#FFFFFF", "c")
-    # ball: shadow on the grass, ball lifted by its height
-    a, v = to_abs(e, ball[0], ball[1])
+        cv.drawCircle(x, y, r, paint(AMB if q.get("hi") else TC[t]["s"], 255, stroke=max(2.5, r * 0.16)))
+        if q["n"]:
+            text(cv, q["n"], x, y + r * 0.36, "bc8", r * 1.02, "#FFFFFF", "c")
+    a, v, hgt = ball
     x, y = project(m, a, v)
     s = yard_px(m, a, v)
-    h = ball[2] * s * 0.9
+    h = hgt * s * 0.9
     cv.drawOval(skia.Rect.MakeXYWH(x - s * 0.5, y - s * 0.12, s, s * 0.24), paint("#000000", 90))
-    bw = max(14.0, s * 0.9)
+    bw = max(16.0, s * 1.0)
     cv.save()
     cv.translate(x, y - h)
     cv.rotate(-20)
@@ -553,6 +592,26 @@ def draw_players(cv, m, e, O, D, ball):
     cv.drawOval(skia.Rect.MakeXYWH(-bw / 2, -bw * 0.3, bw, bw * 0.6), paint("#FFFFFF", 230, stroke=2))
     cv.drawLine(-bw * 0.18, 0, bw * 0.18, 0, paint("#FFFFFF", 255, stroke=2))
     cv.restore()
+
+
+def draw_down_marker(cv, m, e, a_los, alpha):
+    if alpha <= 0 or e["kind"] in ("kneel",):
+        return
+    dd = "1ST & GOAL" if e["togo"] >= e["yl"] - 0.5 and e["yl"] <= 10 else f"{ordinal(e['down'])} & {int(round(e['togo']))}"
+    if e["kind"] == "punt":
+        dd = "PUNT"
+    elif "field goal" in e["kind"]:
+        dd = f"{e['kind'].split('-')[0]}-YD FG TRY"
+    d = 1 if e["off"] == AWAY else -1
+    x, y = project(m, a_los - d * 9.5, FIELD_W / 2)        # just behind the backfield, below the play
+    a = int(255 * alpha)
+    c = TC[e["off"]]
+    w = tw(dd, "bc8", 44, 3) + 56
+    yy = min(y + 30, H - 190)
+    rrect(cv, x - w / 2, yy - 44, w, 62, 12, NAVY, int(a * 0.92))
+    cv.drawRect(skia.Rect.MakeXYWH(x - w / 2, yy + 12, w, 6), paint(c["s"] if c["s"] not in ("#000000",) else AMB, a))
+    text(cv, dd, x, yy + 3, "bc8", 44, "#FFFFFF", "c", a, spacing=3)
+    text(cv, spot(e["off"], e["yl"]), x, yy + 42, "bc7", 20, SOFT, "c", a, spacing=2)
 
 
 def draw_lines(cv, m, e, a_los):
@@ -807,7 +866,64 @@ def seg_at(t):
     return None
 
 
-_cam = {"a": None, "off": None}
+def scene(tg):
+    s = seg_at(tg)
+    blend = None
+    marker = 0.0
+    if tg < INTRO:
+        i, prog, done, e = 0, 0.0, False, EV[0]
+        marker = 1.0
+    elif s is None:
+        i, prog, done, e = len(EV) - 1, 1.0, True, EV[-1]
+    elif s["type"] == "break":
+        i, prog, done, e = s["i"], 0.0, False, EV[s["i"]]
+    else:
+        i, e, done = s["i"], EV[s["i"]], False
+        rel = tg - s["t0"]
+        anim = min(2.3, s["t1"] - s["t0"] - LINEUP)
+        if rel < LINEUP:
+            prog = 0.0
+            marker = 1.0
+            if i > 0 and EV[i - 1]["off"] == e["off"]:
+                blend = ease(rel / LINEUP)
+        else:
+            prog = min(1.0, (rel - LINEUP) / anim)
+            marker = max(0.0, 1 - (rel - LINEUP) / 0.45)
+    O, D, ball, _ = play_positions(e, prog)
+    plist = abs_players(e, O, D)
+    ba, bv = to_abs(e, ball[0], ball[1])
+    ball_abs = (ba, bv, ball[2])
+    if blend is not None:
+        pe = EV[i - 1]
+        O2, D2, b2, _ = play_positions(pe, 1.0)
+        prev = {q["id"]: q for q in abs_players(pe, O2, D2)}
+        for q in plist:
+            p0 = prev.get(q["id"])
+            if p0:
+                q["a"], q["v"] = lerp(p0["a"], q["a"], blend), lerp(p0["v"], q["v"], blend)
+        pa, pv = to_abs(pe, b2[0], b2[1])
+        ball_abs = (lerp(pa, ba, blend), lerp(pv, bv, blend), lerp(b2[2], ball[2], blend))
+    a_los, _ = to_abs(e, 0, 26.65)
+    return dict(s=s, i=i, e=e, prog=prog, done=done, plist=plist, ball=ball_abs, a_los=a_los, marker=marker)
+
+
+def raw_cam(sc):
+    e = sc["e"]
+    d = 1 if e["off"] == AWAY else -1
+    if e["kind"] == "punt" or "field goal" in e["kind"]:
+        return lerp(sc["a_los"], sc["ball"][0], 0.6)
+    return lerp(sc["a_los"], sc["ball"][0], 0.7) + d * 2
+
+
+def cam_at(tg, sc):
+    """Camera target averaged over a short window, so it glides instead of snapping (same possession only)."""
+    vals = []
+    for k in range(-4, 5):
+        t2 = tg + k * 0.1
+        s2 = sc if k == 0 else scene(max(0.0, min(TOTAL - 0.01, t2)))
+        if s2["e"]["off"] == sc["e"]["off"]:
+            vals.append(raw_cam(s2))
+    return sum(vals) / len(vals)
 
 
 def frame(tg):
@@ -817,36 +933,19 @@ def frame(tg):
     bg = skia.Paint()
     bg.setShader(skia.GradientShader.MakeRadial((W / 2, H * 0.3), H * 0.9, [col("#1B2B4A"), col(NAVY)]))
     cv.drawRect(skia.Rect.MakeWH(W, H), bg)
-    s = seg_at(tg)
-    if tg < INTRO:
-        i, prog, done = 0, 0.0, False
-        e = EV[0]
-    elif s is None:
-        i, prog, done = len(EV) - 1, 1.0, True
-        e = EV[-1]
-    elif s["type"] == "break":
-        i, prog, done = s["i"], 0.0, False
-        e = EV[i]
-    else:
-        i = s["i"]
-        e = EV[i]
-        anim = min(2.3, s["t1"] - s["t0"])
-        prog = min(1.0, (tg - s["t0"]) / anim)
-        done = False
-    O, D, ball, _ = play_positions(e, prog)
-    a_ball, _v = to_abs(e, ball[0], ball[1])
-    a_los, _ = to_abs(e, 0, 26.65)
+    sc = scene(tg)
+    s, i, e, prog, done = sc["s"], sc["i"], sc["e"], sc["prog"], sc["done"]
+    a_los = sc["a_los"]
     dd_ = 1 if e["off"] == AWAY else -1
-    a_target = lerp(a_los, a_ball, 0.7) + dd_ * 2
-    if e["kind"] == "punt" or "field goal" in e["kind"]:
-        a_target = lerp(a_los, a_ball, 0.6)
+    a_target = cam_at(tg, sc)
     m = cam_matrix(a_target, e["off"])
     draw_field(cv, m, dd_)
     if not done:
         draw_lines(cv, m, e, a_los)
         if "field goal" in e["kind"] or (e["res"] == "TD"):
             draw_goalposts(cv, m, e)
-        draw_players(cv, m, e, O, D, ball)
+        draw_players(cv, m, sc["plist"], sc["ball"])
+        draw_down_marker(cv, m, e, a_los, sc["marker"])
     # stats shown: after the play once the animation ends, else before
     show_after = (s is not None and s["type"] == "play" and prog >= 1.0) or done
     cum = stats_after(i) if show_after else e["cum_pre"]
@@ -867,7 +966,7 @@ def frame(tg):
     if s is not None and s["type"] == "play":
         if show_after:
             draw_playcard(cv, e, describe(e))
-            hold = tg - (s["t0"] + min(2.3, s["t1"] - s["t0"]))
+            hold = tg - (s["t0"] + LINEUP + min(2.3, s["t1"] - s["t0"] - LINEUP))
             if e["post"] != e["pre"] and hold < 1.8:
                 a = int(255 * min(1, hold / 0.25, (1.8 - hold) / 0.3))
                 scorer = HOME if e["post"][0] > e["pre"][0] else AWAY
