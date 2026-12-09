@@ -402,3 +402,13 @@ Player rushing-yards MAE (played; RB3+ = 3+ projected carries), multiplier exp(b
 - Real 2026 rushing lines (played, both sides, n=1,984): rusher fit 2025 Brier 0.26444 -> 0.26380 (66% of resamples better),
   fit 2024 -> 0.26475, fit 2024+25 -> 0.26393 (59%); all-features 0.26436; box 0.26438. Book 0.24971.
 - Verdict: nothing kept. The rushing gap to the book is not explained by box count, gaps or contact yards at the game level.
+
+## Dec 9: E3 pass pressure (research/e3_pressure.py, results/e3_pressure.json)
+Features (prior 17 games, shrunk with 150 dropbacks): offense pressure rate allowed, defense pressure rate generated, their
+product, defense blitz rate (all minus league). QB games 1,009 (played starters with 10+ projected attempts).
+- QB pass yds MAE: fit 2024 -> 2025 +0.94%, 2026 +0.26%; fit 2025 -> 2024 +0.62%, 2026 +1.10%; fit 2026 -> 2024 +1.54%.
+  Completions, attempts and INTs: same picture (one small gain out of 12 tests, cmp fit 2026 -> 2025 -0.57%).
+- Sacks (all team-games, weeks 5+): versus a Poisson base fitted on each side's prior sack rate, adding pressure is flat
+  or worse in all 6 tests (e.g. fit 2025 -> 2026 MAE 1.3829 -> 1.3862). A first crude base (product of rates, unfitted)
+  had made pressure look 2% better; that was the base's misfit, not pressure.
+- Verdict: rejected. Lead for later: fitted weights on prior sack rates are small (offense ~0.2, defense ~0.1, log scale).

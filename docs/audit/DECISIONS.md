@@ -17,3 +17,4 @@
 | Dec 9 | Route work uses targeted routes only (route mix and outcomes given a target); no all-routes data needed | Owner's call; free data covers it; target share stays with the usage model |
 | Dec 9 | E1 depth charts kept (USE_DEPTH); depth-chart role changes now also trigger automatic reruns | Small but consistent out-of-sample gain on real 2026 lines in all three receiving/rushing markets |
 | Dec 9 | E2 rushing: box count and run-gap matchups rejected; rusher contact yards left off (not proven) | Failed out of sample / not significant on real lines |
+| Dec 9 | E3 pressure matchups rejected; the sim's sack/pressure logic stays as is | No out-of-sample gain on QB stats or sacks once the baseline is fitted fairly |

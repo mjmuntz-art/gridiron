@@ -36,7 +36,7 @@ or individual matchups. Those sit inside the historical plays it samples, as lea
 |---|---|---|
 | Passing vs Cover 0/1/2/3/4/6, man/zone, single/two-high | DA (hist) | Participation 2023-25 has coverage on ~49% of plays. Not live in 2026. The receiver man/zone test failed (R); QB-level not tested |
 | Pre/post-snap coverage, disguise | ID | No free source |
-| Blitz and pressure response, clean pocket | DA (live) | FTN blitzers/rushers 2022-26, PFR pressures 2026, participation was_pressure. Untested |
+| Blitz and pressure response, clean pocket | R | E3 (Dec 9): pressure/blitz matchups add nothing to QB stats or sacks |
 | Pressure-to-sack | P | QB-specific sack rate in sim; not conditioned on the opponent's rush |
 | Time to throw, time to pressure | DA (live) | NGS weekly time to throw; time to pressure is paid only |
 | aDOT, accuracy by depth, CPOE, xPass yds | P / DA | Receiver target-depth mix used. CPOE in NGS, not integrated. A catch-rate blend found +1% (not built) |
@@ -103,12 +103,12 @@ or individual matchups. Those sit inside the historical plays it samples, as lea
 | OL injuries | FV | Rush only; the pass effect was already priced by the books |
 | Individual linemen grades, win rates | ID | PFF/ESPN; ESPN win rates are public season tables only |
 | Continuity / exact combos | N | Buildable from participation (hist) + depth charts (live). Untested |
-| Pressure / sacks allowed (team) | DA (live) | PFR pressures by QB-game |
+| Pressure / sacks allowed (team) | R | E3 (Dec 9) |
 
 ## 10-12. Defense (DL, LB, secondary)
 | Item | Status | Note |
 |---|---|---|
-| Team pass rush / pressure rate | DA (live) | PFR def pressures/blitzes; FTN rushers/blitzers |
+| Team pass rush / pressure rate | R | E3 (Dec 9) |
 | Individual pass rush | P | Defender sack projections from rate x snap share (validated +9.5% vs recent average) |
 | Individual OL vs DL matchups | ID | |
 | Tackles, sacks, INTs (player props) | IV | Validated vs recent average; over/under not calibrated against real lines |
