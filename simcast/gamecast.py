@@ -232,7 +232,8 @@ def describe(e):
 
 
 # ------------------------------------------------------------------ timeline
-INTRO, OUTRO = 5.0, 9.0
+INTRO, OUTRO = 5.0, 26.0
+OUT_SCORE, OUT_BOX = 2.0, 12.0          # outro: FINAL banner, then scoring summary (from 2 s), then full box score (from 12 s)
 LINEUP = 0.8                       # players walk to their new spots, down & distance marker shows
 
 
@@ -605,7 +606,71 @@ def draw_players(cv, m, plist, ball):
     cv.restore()
 
 
-def draw_down_marker(cv, m, e, a_los, alpha):
+def trail_points(e, prog, n=36):
+    """Ball path (ground point + height) and the target receiver's route, sampled from the snap to `prog`."""
+    if prog <= 0.13:
+        return [], []
+    O, D, slot = formation(e)
+    ball, route = [], []
+    for k in range(n + 1):
+        p = 0.13 + (prog - 0.13) * k / n
+        O2, D2, b, _ = play_positions(e, p)
+        tt = max(0.0, (p - 0.12) / 0.88)
+        if e["kind"] not in ("punt",) and "field goal" not in e["kind"]:
+            b = snap_ball(b, tt)
+        a, v = to_abs(e, b[0], b[1])
+        ball.append((a, v, b[2]))
+        if slot and e["kind"] in ("complete", "incomplete"):
+            rp = next(q for q in O2 if q["id"] == slot)
+            ra, rv = to_abs(e, rp["du"], rp["v"])
+            route.append((ra, rv, tt))
+    return ball, route
+
+
+def draw_trails(cv, m, e, prog, alpha):
+    if alpha <= 0 or e["kind"] in ("kneel", "spike"):
+        return
+    ball, route = trail_points(e, prog)
+    if len(ball) < 2:
+        return
+    a = int(255 * alpha)
+    c = TC[e["off"]]
+    ground = c["s"] if c["s"] not in ("#000000", "#101820", "#34302B") else AMB
+    air_kind = e["kind"] in ("complete", "incomplete", "punt") or "field goal" in e["kind"]
+    # receiver route (before the catch): thin white dashes on the grass
+    if route:
+        pts = [project(m, ra, rv) for ra, rv, tt in route if tt <= 0.70]
+        if len(pts) > 1:
+            p = paint("#FFFFFF", int(a * 0.75), stroke=3)
+            p.setPathEffect(skia.DashPathEffect.Make([10, 9], 0))
+            path = skia.Path()
+            path.moveTo(*pts[0])
+            for q in pts[1:]:
+                path.lineTo(*q)
+            cv.drawPath(path, p)
+    # ball path: amber dashed while in the air (lifted by its height), solid team color on the ground
+    seg_air, seg_gnd = skia.Path(), skia.Path()
+    prev = None
+    for (ba, bv, h) in ball:
+        x, y = project(m, ba, bv)
+        s_ = yard_px(m, ba, bv)
+        in_air = air_kind and h > 1.25
+        pt = (x, y - h * s_ * 0.9) if in_air else (x, y)
+        if prev is not None:
+            path = seg_air if (in_air or prev[2]) else seg_gnd
+            path.moveTo(prev[0], prev[1])
+            path.lineTo(*pt)
+        prev = (pt[0], pt[1], in_air)
+    glow = paint("#000000", int(a * 0.35), stroke=10)
+    cv.drawPath(seg_gnd, glow)
+    cv.drawPath(seg_gnd, paint(ground, a, stroke=6))
+    pa = paint(AMB, a, stroke=5)
+    pa.setPathEffect(skia.DashPathEffect.Make([16, 10], 0))
+    cv.drawPath(seg_air, paint("#000000", int(a * 0.3), stroke=9))
+    cv.drawPath(seg_air, pa)
+
+
+def draw_down_marker(cv, m, e, a_los, alpha, dock=0.0):
     if alpha <= 0 or e["kind"] in ("kneel",):
         return
     dd = "1ST & GOAL" if e["togo"] >= e["yl"] - 0.5 and e["yl"] <= 10 else f"{ordinal(e['down'])} & {int(round(e['togo']))}"
@@ -619,10 +684,18 @@ def draw_down_marker(cv, m, e, a_los, alpha):
     c = TC[e["off"]]
     w = tw(dd, "bc8", 44, 3) + 56
     yy = min(y + 30, H - 190)
-    rrect(cv, x - w / 2, yy - 44, w, 62, 12, NAVY, int(a * 0.92))
-    cv.drawRect(skia.Rect.MakeXYWH(x - w / 2, yy + 12, w, 6), paint(c["s"] if c["s"] not in ("#000000",) else AMB, a))
-    text(cv, dd, x, yy + 3, "bc8", 44, "#FFFFFF", "c", a, spacing=3)
-    text(cv, spot(e["off"], e["yl"]), x, yy + 42, "bc7", 20, SOFT, "c", a, spacing=2)
+    k = ease(dock)                                   # at the snap it glides up under the scorebug
+    x, yy = lerp(x, W / 2, k), lerp(yy, 228, k)
+    sc_ = lerp(1.0, 0.72, k)
+    cv.save()
+    cv.translate(x, yy)
+    cv.scale(sc_, sc_)
+    rrect(cv, -w / 2, -44, w, 62, 12, NAVY, int(a * 0.92))
+    cv.drawRect(skia.Rect.MakeXYWH(-w / 2, 12, w, 6), paint(c["s"] if c["s"] not in ("#000000",) else AMB, a))
+    text(cv, dd, 0, 3, "bc8", 44, "#FFFFFF", "c", a, spacing=3)
+    if k < 0.5:
+        text(cv, spot(e["off"], e["yl"]), 0, 42, "bc7", 20, SOFT, "c", int(a * (1 - 2 * k)), spacing=2)
+    cv.restore()
 
 
 def draw_lines(cv, m, e, a_los, alpha=1.0):
@@ -869,6 +942,123 @@ def draw_corners(cv):
     text(cv, META.get("sub", "").upper()[:60], W - 36, H - 40, "bc6", 14, MUT, "r", spacing=2)
 
 
+# ------------------------------------------------------------------ outro: final score + scoring plays, then the full box score
+SCORING = []
+for _e in EV:
+    if _e["post"] != _e["pre"]:
+        scorer = HOME if _e["post"][0] > _e["pre"][0] else AWAY
+        if _e["res"] in ("INT", "FUMBLE", "FUM"):
+            scorer = HOME if _e["off"] == AWAY else AWAY
+        ck, q = game_clock(_e)
+        SCORING.append(dict(q=q, clock=ck, team=scorer, txt=describe(_e), score=_e["post"]))
+
+
+def full_header(cv, a, title):
+    rrect(cv, 0, 0, W, H, 0, NAVY, a)
+    fs = E["final"]
+    win = HOME if fs[0] > fs[1] else AWAY
+    for t, x, mirror in ((AWAY, 120, False), (HOME, W - 120, True)):
+        c = TC[t]
+        w = 700
+        x0 = x if not mirror else x - w
+        if mirror:
+            hgrad(cv, x0, 50, w, 120, c["d"], c["p"], 16)
+        else:
+            hgrad(cv, x0, 50, w, 120, c["p"], c["d"], 16)
+        cv.drawRect(skia.Rect.MakeXYWH(x0, 162, w, 8), paint(c["s"], a))
+        lx = x0 + w - 120 if mirror else x0 + 14
+        draw_logo(cv, t, lx, 60, 100, a)
+        sc = fs[1] if t == AWAY else fs[0]
+        sx = x0 + 40 if mirror else x0 + w - 40
+        text(cv, sc, sx, 150, "vt", 130, "#FFFFFF" if t == win else SOFT, "l" if mirror else "r", a)
+        nx = x0 + w - 140 if mirror else x0 + 134
+        text(cv, c["city"].upper(), nx, 100, "bc6", 20, c["s"] if c["s"] != "#000000" else "#FFFFFF", "r" if mirror else "l", a, spacing=3)
+        text(cv, c["nick"], nx, 146, "bc8", 46, "#FFFFFF", "r" if mirror else "l", a, spacing=2)
+    rrect(cv, W / 2 - 110, 78, 220, 44, 8, AMB, a)
+    text(cv, "FINAL", W / 2, 112, "bc8", 34, NAVY, "c", a, spacing=6)
+    text(cv, title, W / 2, 160, "bc7", 20, MUT, "c", a, spacing=3)
+
+
+def draw_scoring_summary(cv, a):
+    full_header(cv, a, "SCORING SUMMARY")
+    x0, w = 220, W - 440
+    y = 250
+    rows = SCORING[:12]
+    rh = min(58, (H - 330) / max(1, len(rows)))
+    text(cv, "QTR", x0 + 10, y - 16, "bc7", 18, MUT, a=a, spacing=2)
+    text(cv, "TIME", x0 + 90, y - 16, "bc7", 18, MUT, a=a, spacing=2)
+    text(cv, "PLAY", x0 + 260, y - 16, "bc7", 18, MUT, a=a, spacing=2)
+    text(cv, f"{AWAY} – {HOME}", x0 + w - 10, y - 16, "bc7", 18, MUT, "r", a, spacing=2)
+    for k, r in enumerate(rows):
+        yy = y + k * rh
+        rrect(cv, x0, yy, w, rh - 8, 10, "#121A2C", a)
+        c = TC[r["team"]]
+        cv.drawRect(skia.Rect.MakeXYWH(x0, yy, 8, rh - 8), paint(c["p"] if c["p"] != "#000000" else c["s"], a))
+        mid = yy + (rh - 8) / 2 + 9
+        text(cv, "OT" if r["q"] > 4 else f"Q{r['q']}", x0 + 24, mid, "bc8", 24, SOFT, a=a)
+        text(cv, r["clock"], x0 + 90, mid + 2, "vt", 30, TXT, a=a)
+        draw_logo(cv, r["team"], x0 + 190, yy + (rh - 8) / 2 - 22, 44, a)
+        t_ = r["txt"]
+        f = font("b6", 24)
+        while f.measureText(t_) > w - 520 and len(t_) > 10:
+            t_ = t_[:-2]
+        text(cv, t_ if t_ == r["txt"] else t_ + "…", x0 + 260, mid, "b6", 24, TXT, a=a)
+        text(cv, f"{r['score'][1]} – {r['score'][0]}", x0 + w - 24, mid + 3, "vt", 36, AMB, "r", a)
+    if not rows:
+        text(cv, "No scoring", W / 2, y + 60, "b6", 28, MUT, "c", a)
+
+
+def draw_full_box(cv, a):
+    full_header(cv, a, "FULL BOX SCORE")
+    cum = E["final_cum"]
+    ST = E["stats"]
+    for t, x0 in ((AWAY, 60), (HOME, W - 60 - 700)):
+        c = TC[t]
+        w = 700
+        rows = team_stats_view(cum, t)
+        y = 228
+        cols = {"pass": [("C/ATT", 0.47), ("YDS", 0.60), ("TD", 0.71), ("INT", 0.82), ("SCK", 0.95)],
+                "rush": [("CAR", 0.55), ("YDS", 0.69), ("AVG", 0.82), ("TD", 0.95)],
+                "rec": [("REC", 0.55), ("YDS", 0.69), ("TGT", 0.82), ("TD", 0.95)]}
+        n_total = sum(len(rows[k]) for k in rows)
+        rh = 29 if n_total <= 18 else 25
+        for sec, label in (("pass", "PASSING"), ("rush", "RUSHING"), ("rec", "RECEIVING")):
+            text(cv, label, x0 + 10, y, "bc8", 18, c["s"] if c["s"] != "#000000" else AMB, a=a, spacing=2)
+            for lab, fx in cols[sec]:
+                text(cv, lab, x0 + w * fx, y, "bc7", 16, MUT, "r", a, spacing=1)
+            cv.drawRect(skia.Rect.MakeXYWH(x0 + 10, y + 7, w - 20, 2), paint(c["s"] if c["s"] != "#000000" else AMB, a))
+            y += rh + 6
+            for pid, st in rows[sec]:
+                text(cv, pname(pid), x0 + 10, y, "b6", 20, TXT, a=a)
+                if sec == "pass":
+                    vals = [f"{int(st.get('cmp', 0))}/{int(st.get('pass_att', 0))}", int(st.get("pass_yds", 0)), int(st.get("pass_td", 0)), int(st.get("int", 0)), int(st.get("sacks", 0))]
+                elif sec == "rush":
+                    car = st.get("carries", 0)
+                    vals = [int(car), int(round(st.get("rush_yds", 0))), f"{st.get('rush_yds', 0) / car:.1f}" if car else "-", int(st.get("rush_td", 0))]
+                else:
+                    vals = [int(st.get("rec", 0)), int(round(st.get("rec_yds", 0))), int(st.get("targets", 0)), int(st.get("rec_td", 0))]
+                for (lab, fx), v in zip(cols[sec], vals):
+                    text(cv, v, x0 + w * fx, y + 1, "vt", 28, AMB if lab == "YDS" else TXT, "r", a)
+                y += rh
+            y += 14
+    # team stats down the middle
+    cx = W / 2
+    y = 236
+    ti = {HOME: 0, AWAY: 1}
+    rows = [("TOTAL YARDS", lambda s: int(s["pass_yds"] + s["rush_yds"])), ("PASSING", lambda s: int(s["pass_yds"])),
+            ("RUSHING", lambda s: int(s["rush_yds"])), ("FIRST DOWNS", lambda s: int(s["first_downs"])), ("PLAYS", lambda s: int(s["plays"])),
+            ("TURNOVERS", lambda s: int(s["turnovers"])), ("SACKS TAKEN", lambda s: int(s["sacks"])),
+            ("FIELD GOALS", lambda s: f"{int(s['fg_made'])}/{int(s['fg_att'])}"), ("PUNTS", lambda s: int(s["punts"]))]
+    text(cv, "TEAM STATS", cx, y - 10, "bc8", 20, AMB, "c", a, spacing=3)
+    y += 30
+    for lab, f in rows:
+        av, hv = f(ST[1]), f(ST[0])
+        text(cv, av, cx - 120, y + 2, "vt", 32, TXT, "r", a)
+        text(cv, lab, cx, y, "bc7", 15, MUT, "c", a, spacing=1.5)
+        text(cv, hv, cx + 120, y + 2, "vt", 32, TXT, "l", a)
+        y += 52
+
+
 # ------------------------------------------------------------------ frame composition
 def seg_at(t):
     for s in SEG:
@@ -987,8 +1177,17 @@ def frame(tg):
         draw_lines(cv, m, e, a_los, sc["lines"])
         if "field goal" in e["kind"] or (e["res"] == "TD"):
             draw_goalposts(cv, m, e)
+        if s is not None and s["type"] == "play":
+            rel = sc["rel"]
+            if rel < LINEUP and i > 0 and EV[i - 1]["off"] == e["off"]:
+                draw_trails(cv, m, EV[i - 1], 1.0, 1 - rel / LINEUP)
+            if prog > 0:
+                draw_trails(cv, m, e, prog, 1.0)
         draw_players(cv, m, sc["plist"], sc["ball"])
-        draw_down_marker(cv, m, e, a_los, sc["marker"])
+        dock = 0.0
+        if s is not None and s["type"] == "play" and sc["rel"] > LINEUP + PRESNAP:
+            dock = min(1.0, (sc["rel"] - LINEUP - PRESNAP) / 0.45)
+        draw_down_marker(cv, m, e, a_los, sc["marker"], dock)
     # stats shown: after the play once the animation ends, else before
     show_after = (s is not None and s["type"] == "play" and prog >= 1.0) or done
     cum = stats_after(i) if show_after else e["cum_pre"]
@@ -1037,11 +1236,15 @@ def frame(tg):
         text(cv, META.get("sub", "").upper(), W / 2, H / 2 + 60, "bc6", 24, MUT, "c", a, spacing=3)
         text(cv, "THE MOST LIKELY GAME OUT OF 10,000 SIMULATIONS", W / 2, H / 2 + 120, "bc7", 26, AMB, "c", a, spacing=3)
     if done:
-        a = int(255 * min(1, (tg - (TOTAL - OUTRO)) / 0.6))
-        hw = TOTAL - OUTRO
+        to = tg - (TOTAL - OUTRO)
         fs = E["final"]
         win = HOME if fs[0] > fs[1] else AWAY
-        draw_banner(cv, "FINAL", win, a)
+        if to < OUT_SCORE:
+            draw_banner(cv, "FINAL", win, int(255 * min(1, to / 0.5)))
+        elif to < OUT_BOX:
+            draw_scoring_summary(cv, int(255 * min(1, (to - OUT_SCORE) / 0.5, (OUT_BOX - to) / 0.4)))
+        else:
+            draw_full_box(cv, int(255 * min(1, (to - OUT_BOX) / 0.5)))
     return surf
 
 
