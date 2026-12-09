@@ -417,58 +417,174 @@ def short_name(pid):
     return f"{first} {last}".upper()
 
 
+def _h(*xs):
+    """Stable per-play hash (Python's own hash() changes between processes, so parallel render parts would disagree)."""
+    import zlib
+    return zlib.crc32("|".join(map(str, xs)).encode())
+
+
+# offensive sets: skill spots as (id, role, du, v-offset from the ball); the TE / slot side is mirrored per play
+SETS = {
+    "11 gun":    [("qb", "qb", -5.0, 0), ("rb", "rb", -5.3, -2.6), ("te", "te", -1.2, 7.6), ("wr1", "wr", -1.0, -19.6), ("wr2", "wr", -1.5, 12.0), ("wr3", "wr", -1.0, 19.6)],
+    "11 trips":  [("qb", "qb", -5.0, 0), ("rb", "rb", -5.3, -2.6), ("te", "te", -1.2, -7.6), ("wr1", "wr", -1.0, 19.6), ("wr2", "wr", -1.5, 11.0), ("wr3", "wr", -1.5, 15.3)],
+    "11 pistol": [("qb", "qb", -3.8, 0), ("rb", "rb", -6.8, 0), ("te", "te", -1.2, 7.6), ("wr1", "wr", -1.0, -19.6), ("wr2", "wr", -1.5, 12.5), ("wr3", "wr", -1.0, 19.6)],
+    "11 under":  [("qb", "qb", -1.7, 0), ("rb", "rb", -7.0, 0), ("te", "te", -1.2, 7.6), ("wr1", "wr", -1.0, -19.6), ("wr2", "wr", -1.5, 13.0), ("wr3", "wr", -1.0, 19.6)],
+    "12":        [("qb", "qb", -1.7, 0), ("rb", "rb", -7.0, 0), ("te", "te", -1.2, 7.6), ("te2", "te", -1.2, -7.6), ("wr1", "wr", -1.0, -18.0), ("wr3", "wr", -1.0, 18.0)],
+    "12 wing":   [("qb", "qb", -5.0, 0), ("rb", "rb", -5.3, 2.6), ("te", "te", -1.2, 7.6), ("te2", "te", -2.2, 9.2), ("wr1", "wr", -1.0, -19.6), ("wr3", "wr", -1.0, 19.6)],
+    "21 I":      [("qb", "qb", -1.7, 0), ("fb", "rb", -4.3, 0), ("rb", "rb", -7.3, 0), ("te", "te", -1.2, 7.6), ("wr1", "wr", -1.0, -18.5), ("wr3", "wr", -1.0, 18.5)],
+    "10 empty":  [("qb", "qb", -5.0, 0), ("rb", "rb", -1.2, -9.5), ("wr1", "wr", -1.0, -19.6), ("wr2", "wr", -1.5, 11.0), ("wr3", "wr", -1.0, 19.6), ("wr4", "wr", -1.5, -14.5)],
+    "22 goal":   [("qb", "qb", -1.7, 0), ("fb", "rb", -4.0, 0), ("rb", "rb", -6.8, 0), ("te", "te", -1.2, 7.6), ("te2", "te", -1.2, -7.6), ("wr1", "wr", -1.0, -13.0)],
+}
+
+
+def pick_set(e):
+    k, d, tg, yl = e["kind"], int(e["down"] or 1), float(e["togo"] or 10), float(e["yl"] or 50)
+    h = _h(e["i"], e["off"])
+    pos = JER.get(e["actor"], [None, None, None])[2] if isinstance(e["actor"], str) else None
+    if k in ("kneel", "spike"):
+        opts = ["11 under"] if k == "spike" else ["22 goal"]
+    elif yl <= 2.5:
+        opts = ["22 goal", "12", "21 I"]
+    elif d >= 3 and tg >= 7:
+        opts = ["10 empty", "11 trips", "11 gun", "11 gun"]
+    elif k == "run":
+        opts = ["11 gun", "11 pistol", "11 under", "12", "12 wing", "21 I", "11 gun"]
+    else:
+        opts = ["11 gun", "11 gun", "11 trips", "11 pistol", "12 wing", "12", "11 under", "11 gun", "11 trips", "21 I"]
+    # the set has to contain a spot for the ball-carrier / target
+    need = {"TE": "te", "WR": "wr", "RB": "rb", "FB": "rb"}.get(pos)
+    if k in ("complete", "incomplete") and need == "wr":
+        opts = [o for o in opts if sum(r == "wr" for _, r, _, _ in SETS[o]) >= 2] or ["11 gun"]
+    if need == "te":
+        opts = [o for o in opts if any(r == "te" for _, r, _, _ in SETS[o])] or ["11 gun"]
+    return opts[h % len(opts)], (1 if (h >> 8) % 2 else -1)
+
+
+_FCACHE = {}
+
+
 def formation(e):
-    """Offense and defense players in offense-local coords (du forward from the ball, v across), with jersey numbers."""
+    """Offense and defense in offense-local coords (du forward from the ball, v across), with jersey numbers.
+    The offense picks a set from the situation; the defense aligns to it (corners over the outside receivers,
+    nickel/dime over slots, safeties 1-high/2-high, box strength to the TE side)."""
+    import copy
+    key = e["i"]
+    if key in _FCACHE:
+        return copy.deepcopy(_FCACHE[key])
     off = e["off"]
     de = HOME if off == AWAY else AWAY
     vb = 26.65
+    yl = float(e["yl"] or 50)
+    h = _h("d", e["i"], off)
     ol = [x[2] for x in LU.get(off, {}).get("ol", [])] + [None] * 5
     dl = [x[2] for x in LU.get(de, {}).get("def", [])] + [None] * 11
     qb = QB[off]
+    setname, side = pick_set(e)
     O = [dict(id=f"ol{i}", du=-0.6, v=vb + dv, n=ol[i] or "", role="ol") for i, dv in enumerate((-5.0, -2.5, 0, 2.5, 5.0))]
-    O += [dict(id="te", du=-1.2, v=vb + 7.8, n="", role="te"), dict(id="qb", du=-5.0, v=vb, n=pnum(qb, "QB"), role="qb"),
-          dict(id="rb", du=-5.4, v=vb - 2.8, n="", role="rb"), dict(id="wr1", du=-1.0, v=7.0, n="", role="wr"),
-          dict(id="wr2", du=-1.5, v=vb + 11.5, n="", role="wr"), dict(id="wr3", du=-1.0, v=FIELD_W - 7.0, n="", role="wr")]
-    D = [dict(id=f"dl{i}", du=1.1, v=vb + dv, n=dl[i] or "", role="dl") for i, dv in enumerate((-6.3, -2.2, 2.2, 6.3))]
-    D += [dict(id="lb0", du=5.5, v=vb - 4.5, n=dl[4] or "", role="lb"), dict(id="lb1", du=5.5, v=vb + 4.5, n=dl[5] or "", role="lb"),
-          dict(id="cb0", du=6.5, v=7.0, n=dl[6] or "", role="cb"), dict(id="cb1", du=6.5, v=FIELD_W - 7.0, n=dl[7] or "", role="cb"),
-          dict(id="nb", du=5.5, v=vb + 11.5, n=dl[8] or "", role="cb"), dict(id="s0", du=12.0, v=vb - 9, n=dl[9] or "", role="s"),
-          dict(id="s1", du=13.0, v=vb + 9, n=dl[10] or "", role="s")]
-    # put the real ball-carrier/target into the matching skill slot
+    for sid, role, du, dv in SETS[setname]:
+        v = vb + dv * side
+        O.append(dict(id=sid, du=du, v=min(FIELD_W - 2.0, max(2.0, v)), n="", role=role))
+    # ---- who is where: usual skill group from the sim, the real ball-carrier/target in his spot
     a = e["actor"]
     pos = JER.get(a, [None, None, None])[2] if isinstance(a, str) else None
-    slot = None
-    if e["kind"] in ("run",):
-        slot = "rb" if pos not in ("WR",) else "wr2"
-    elif e["kind"] in ("complete", "incomplete") and a != qb:     # a throwaway has the QB as its "actor": no target
-        slot = {"RB": "rb", "TE": "te", "FB": "rb"}.get(pos, "wr1" if (hash(a) % 2) else "wr3")
-    # usual starters in the other skill spots; the ball-carrier/target takes his spot (or the chosen slot)
     dep = DEPTH.get(off, {})
-    wrs = (dep.get("WR", []) + [None] * 3)[:3]
-    fill = {"qb": qb, "rb": (dep.get("RB") or [None])[0], "te": (dep.get("TE") or [None])[0],
-            "wr1": wrs[0], "wr2": wrs[1], "wr3": wrs[2]}
-    if isinstance(a, str) and slot and a != qb:
-        if a in wrs and slot.startswith("wr"):
-            slot = ("wr1", "wr2", "wr3")[wrs.index(a)]
-        for k_, v_ in list(fill.items()):
-            if v_ == a and k_ != slot:
-                fill[k_] = fill[slot]          # swap so nobody appears twice
-        fill[slot] = a
+    rbs, tes, wrs = (dep.get("RB", []) + [None] * 2), (dep.get("TE", []) + [None] * 2), (dep.get("WR", []) + [None] * 4)
+    ids = [p["id"] for p in O]
+    fill = {"qb": qb, "rb": rbs[0], "fb": rbs[1], "te": tes[0], "te2": tes[1], "wr1": wrs[0], "wr2": wrs[1], "wr3": wrs[2], "wr4": wrs[3]}
+    fill = {k_: v_ for k_, v_ in fill.items() if k_ in ids}
+    slot = None
+    if isinstance(a, str) and a != qb and e["kind"] in ("run", "complete", "incomplete"):
+        cand = [k_ for k_, v_ in fill.items() if v_ == a]
+        if cand:
+            slot = cand[0]
+        else:
+            grp = {"RB": ["rb", "fb"], "FB": ["fb", "rb"], "TE": ["te", "te2"]}.get(pos, ["wr1", "wr2", "wr3", "wr4"])
+            grp = [g for g in grp if g in fill] or (["rb"] if e["kind"] == "run" else [g for g in fill if g != "qb"])
+            slot = grp[_h("s", e["i"]) % len(grp)]
+            fill[slot] = a
+    elif e["kind"] in ("run",) and a == qb:
+        slot = None
     for p in O:
         pid = fill.get(p["id"])
-        if pid and p["id"] != "qb":
-            p["n"] = pnum(pid, p["n"])
-        if pid:
-            p["name"] = short_name(pid) if p["id"] != "qb" or not str(pid).endswith("_QB2") else "BACKUP QB"
-        if p["id"] == slot:
-            p["hi"] = True
+        if p["role"] != "ol":
+            dflt = {"te": "87", "te2": "85", "rb": "33", "fb": "44", "wr1": "11", "wr2": "15", "wr3": "18", "wr4": "17"}.get(p["id"], "")
+            p["n"] = pnum(pid, dflt) if pid and p["id"] != "qb" else (pnum(qb, "QB") if p["id"] == "qb" else dflt)
+            if pid:
+                p["name"] = "BACKUP QB" if str(pid).endswith("_QB2") else short_name(pid)
+    # ---- defense aligns to the set
+    recv = [p for p in O if p["role"] in ("wr", "te") or (p["id"] == "rb" and setname == "10 empty")]
+    left = sorted([p for p in recv if p["v"] < vb - 9.0], key=lambda p: p["v"])            # detached receivers, outside first
+    right = sorted([p for p in recv if p["v"] > vb + 9.0], key=lambda p: -p["v"])
+    te_side = 1 if sum(1 for p in O if p["role"] == "te" and p["v"] > vb) >= sum(1 for p in O if p["role"] == "te" and p["v"] < vb) else -1
+    heavy = setname in ("22 goal", "21 I", "12")
+    press = (h % 3 == 0)
+    one_high = (h >> 3) % 2 == 0 or heavy
+    goal = yl <= 8
+    cdu = 1.5 if press or goal else 6.0
+    D = [dict(id=f"dl{i}", du=1.0, v=vb + dv + 0.8 * te_side, n="", role="dl") for i, dv in enumerate((-6.3, -2.2, 2.2, 6.3))]
+    D += [dict(id="lb0", du=4.8, v=vb - 3.8 + 1.2 * te_side, n="", role="lb"), dict(id="lb1", du=4.8, v=vb + 3.8 + 1.2 * te_side, n="", role="lb")]
+    cb0 = left[0] if left else None
+    cb1 = right[0] if right else None
+    D.append(dict(id="cb0", du=cdu, v=(cb0["v"] + 0.8) if cb0 else vb - 12, n="", role="cb", man=cb0["id"] if cb0 else None))
+    D.append(dict(id="cb1", du=cdu, v=(cb1["v"] - 0.8) if cb1 else vb + 12, n="", role="cb", man=cb1["id"] if cb1 else None))
+    slots = left[1:] + right[1:]
+    if slots:
+        sp = slots[0]
+        D.append(dict(id="nb", du=4.0 if not goal else 1.5, v=sp["v"] + (0.8 if sp["v"] < vb else -0.8), n="", role="cb", man=sp["id"]))
+    else:   # base defense: third linebacker in the box
+        D.append(dict(id="nb", du=4.5, v=vb + 7.5 * te_side, n="", role="lb", man=None))
+    sdu = min(12.5, yl + 8) if not goal else max(3.0, min(6, yl + 2))
+    if one_high:
+        D.append(dict(id="s0", du=sdu + 1.5, v=vb + _h("fs", e["i"]) % 5 - 2, n="", role="s", man=None))
+        rob = slots[1] if len(slots) > 1 else next((p for p in O if p["role"] == "te"), None)
+        D.append(dict(id="s1", du=min(7.0, sdu), v=(rob["v"] - 1.0 * (1 if rob["v"] > vb else -1)) if rob else vb + 6 * te_side, n="", role="s",
+                      man=rob["id"] if rob else None))
+    else:
+        D.append(dict(id="s0", du=sdu, v=vb - 9.5, n="", role="s", man=None))
+        D.append(dict(id="s1", du=sdu, v=vb + 9.5, n="", role="s", man=None))
+    # backs and unassigned tight ends belong to the linebackers
+    free = [p for p in O if p["role"] in ("te", "rb") and p["id"] not in {d.get("man") for d in D}]
+    for d_, p in zip([d for d in D if d["role"] == "lb"], free):
+        d_["man"] = p["id"]
+    nums = ["91", "95", "99", "93", "54", "52", "24", "21", "26", "31", "33"]
+    real = {}
+    for nm, ps, num in LU.get(de, {}).get("def", []):
+        real.setdefault({"CB": "cb", "S": "s", "LB": "lb"}.get(ps, "dl"), []).append(num)
     for k_, p in enumerate(D):
-        if not p["n"]:
-            p["n"] = ["91", "95", "99", "93", "54", "52", "24", "21", "26", "31", "33"][k_]
-    for p in O:
-        if not p["n"]:
-            p["n"] = {"te": "87", "rb": "33", "wr1": "11", "wr2": "15", "wr3": "18"}.get(p["id"], "")
-    return O, D, slot
+        pool = real.get(p["role"] if p["role"] != "cb" or p["id"] != "nb" else "cb", [])
+        p["n"] = str(pool.pop(0)) if pool else nums[k_]
+    for p in D:
+        if p["du"] > yl + 9.5:
+            p["du"] = yl + 9.5
+    _FCACHE[key] = (O, D, slot)
+    return copy.deepcopy(_FCACHE[key])
+
+
+# route tree: waypoints (du forward, dv toward the middle of the field) from the receiver's alignment
+ROUTES = {
+    "go": [(0, 0), (7, 0), (24, -1.0)], "post": [(0, 0), (11, 0), (22, 7)], "corner": [(0, 0), (11, 0), (19, -6)],
+    "slant": [(0, 0), (2, 0), (10, 7)], "out": [(0, 0), (8, 0), (8.5, -6)], "dig": [(0, 0), (12, 0), (12.5, 10)],
+    "curl": [(0, 0), (11, 0), (9, 1.5)], "comeback": [(0, 0), (14, 0), (12, -3)], "seam": [(0, 0), (20, 1)],
+    "flat": [(0, 0), (1.5, -3), (3, -9)], "drag": [(0, 0), (3, 2), (5, 16)], "check": [(0, 0), (-0.5, -2), (2.5, -7)],
+}
+ROUTE_SETS = {"wr": ["go", "post", "corner", "slant", "out", "dig", "curl", "comeback"], "te": ["seam", "flat", "out", "curl", "dig", "drag"],
+              "rb": ["check", "flat", "block", "block"]}
+
+
+def route_at(p0, name, u, vb=26.65):
+    """Receiver position at route progress u (0..1, keeps going a little past 1)."""
+    pts = ROUTES[name]
+    inside = 1.0 if p0[1] < vb else -1.0
+    segs = [math.hypot(pts[j + 1][0] - pts[j][0], pts[j + 1][1] - pts[j][1]) for j in range(len(pts) - 1)]
+    L = sum(segs) or 1.0
+    dist = u * L
+    for j, sl in enumerate(segs):
+        if dist <= sl or j == len(segs) - 1:
+            f = dist / sl if sl else 0
+            du = pts[j][0] + (pts[j + 1][0] - pts[j][0]) * f
+            dv = pts[j][1] + (pts[j + 1][1] - pts[j][1]) * f
+            return p0[0] + du, min(FIELD_W - 1.5, max(1.5, p0[1] + dv * inside))
+        dist -= sl
 
 
 def play_positions(e, t):
@@ -484,8 +600,12 @@ def play_positions(e, t):
         p["du"], p["v"] = lerp(p["du"], du, s), lerp(p["v"], v, s)
     byid = {p["id"]: p for p in O + D}
     qb = byid["qb"]
+    for p in O:
+        p["hi"] = False
     if t < snap:
         return O, D, ball, True
+    if slot in byid and (k == "run" and tt > 0.12 or k in ("complete", "incomplete") and tt > 0.62):
+        byid[slot]["hi"] = True
     for p in O:
         if p["role"] == "ol":
             mv(p, p["du"] + (1.2 if k == "run" else -1.2), p["v"], 0, 0.5)
@@ -494,7 +614,7 @@ def play_positions(e, t):
             mv(p, p["du"] - (0.5 if k == "run" else 2.5), p["v"], 0, 0.5)
     end_v = vb
     if k in ("run", "scramble", "kneel", "spike"):
-        car = qb if k != "run" else byid[slot or "rb"]
+        car = qb if (k != "run" or e["actor"] == QB[e["off"]]) else byid[slot or "rb"]
         if k == "run":
             mv(qb, -5.5, vb + 1.0, 0, 0.25)
         if k in ("kneel", "spike"):
@@ -527,7 +647,40 @@ def play_positions(e, t):
         s_route = ease(tt / arrive)
         r0du, r0v = rec["du"], rec["v"]
         rec["du"], rec["v"] = bez(r0du, catch_du * 0.75, catch_du, s_route), bez(r0v, r0v, catch_v, s_route)
-        cover = min((p for p in D if p["role"] in ("cb", "s", "lb")), key=lambda p: abs(p["v"] - rec["v"]) + abs(p["du"] - catch_du))
+        # every other eligible runs his own route (or a back stays in to block) so the target isn't given away
+        ur = min(1.15, tt / 0.78)
+        routes = {}
+        for p in O:
+            if p is rec or p["role"] not in ("wr", "te", "rb"):
+                continue
+            opts = ROUTE_SETS[p["role"]]
+            rn = opts[_h("r", e["i"], p["id"]) % len(opts)]
+            if rn == "block":
+                mv(p, p["du"] - 1.5, p["v"] + (1.5 if p["v"] < vb else -1.5), 0, 0.3)
+                continue
+            p0 = (p["du"], p["v"])
+            routes[p["id"]] = (p0, rn)
+            p["_route"] = True
+            p["du"], p["v"] = route_at(p0, rn, ease(min(1.0, ur)) if ur < 1 else 1 + (ur - 1) * 0.3)
+        # man coverage: each defender trails his receiver; safeties sink and drift to the deepest route
+        for d_ in D:
+            m_ = byid.get(d_.get("man") or "")
+            if m_ is None or m_ is rec:
+                continue
+            cs = ease(min(1.0, tt / 0.35))
+            d_["du"] = lerp(d_["du"], m_["du"] + 1.3, cs)
+            d_["v"] = lerp(d_["v"], m_["v"] + (0.9 if m_["v"] < vb else -0.9), cs)
+            d_["_set"] = True
+        deep = max([p for p in O if p["role"] in ("wr", "te")] or [rec], key=lambda p: p["du"])
+        for d_ in D:
+            if d_["role"] == "s" and not d_.get("_set"):
+                d_["du"] = lerp(d_["du"], max(d_["du"] + 3, deep["du"] + 4), ease(min(1, tt / 0.7)) * 0.8)
+                d_["v"] = lerp(d_["v"], (d_["v"] + deep["v"]) / 2, ease(min(1, tt / 0.7)) * 0.6)
+            if d_["role"] == "lb" and not d_.get("_set"):
+                mv(d_, d_["du"] + 3.5, d_["v"] + (2 if d_["v"] < vb else -2), 0, 0.5)
+        mine = next((d_ for d_ in D if d_.get("man") == rec["id"]), None)
+        cover = mine or min((p for p in D if p["role"] in ("cb", "s", "lb")), key=lambda p: abs(p["v"] - rec["v"]) + abs(p["du"] - catch_du))
+        cover["_set"] = False
         cover["du"], cover["v"] = lerp(cover["du"], catch_du + 1.2, s_route), lerp(cover["v"], catch_v + 1.0, s_route)
         if tt < throw:
             ball = [qb["du"], qb["v"], 1.8]
@@ -551,9 +704,7 @@ def play_positions(e, t):
         if k == "complete" and r != "INT":
             pursue(O, D, rec, ball, tt, 0.45)
         else:
-            for p in O:
-                if p["role"] in ("wr", "te") and p is not rec:
-                    p["du"] += 6.0 * ease(tt)
+            pass
         return O, D, ball, True
     if k == "punt":
         mv(qb, -14.0, vb, 0, 0.2)
@@ -587,7 +738,7 @@ def pursue(O, D, carrier, ball, tt, start=0.35):
     if s <= 0:
         return
     for k, p in enumerate(D):
-        if p is carrier or p.get("_set"):
+        if p is carrier or (p.get("_set") and p.get("man") is None):
             continue
         lag = {"dl": 2.5, "lb": 1.6, "cb": 1.2, "nb": 1.2, "s": 1.0}.get(p["role"], 1.5)
         side = ((k % 5) - 2) * 1.6
@@ -596,7 +747,7 @@ def pursue(O, D, carrier, ball, tt, start=0.35):
         reach = min(1.0, 9.0 / max(1.0, math.hypot(tdu - p["du"], tv - p["v"])))   # ~9 yards of travel at most
         p["du"], p["v"] = lerp(p["du"], tdu, s * 0.85 * reach), lerp(p["v"], tv, s * 0.7 * reach)
     for p in O:
-        if p is carrier or p["role"] in ("qb",):
+        if p is carrier or p["role"] in ("qb",) or p.get("_route"):
             continue
         fwd = 7.0 if p["role"] in ("wr", "te") else 2.0
         p["du"] = p["du"] + fwd * s
@@ -706,7 +857,7 @@ def trail_points(e, prog, n=36):
             b = snap_ball(b, tt)
         a, v = to_abs(e, b[0], b[1])
         ball.append((a, v, b[2]))
-        if slot and e["kind"] in ("complete", "incomplete"):
+        if slot and e["kind"] in ("complete", "incomplete") and slot in {q["id"] for q in O2}:
             rp = next(q for q in O2 if q["id"] == slot)
             ra, rv = to_abs(e, rp["du"], rp["v"])
             route.append((ra, rv, tt))
@@ -724,7 +875,7 @@ def draw_trails(cv, m, e, prog, alpha):
     ground = c["s"] if c["s"] not in ("#000000", "#101820", "#34302B") else AMB
     air_kind = e["kind"] in ("complete", "incomplete", "punt") or "field goal" in e["kind"]
     # receiver route (before the catch): thin white dashes on the grass
-    if route:
+    if route and route[-1][2] >= 0.70:
         pts = [project(m, ra, rv) for ra, rv, tt in route if tt <= 0.70]
         if len(pts) > 1:
             p = paint("#FFFFFF", int(a * 0.75), stroke=3)
