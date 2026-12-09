@@ -12,3 +12,5 @@
 | Dec 9 | Audit against the Football Intelligence Directive; new free data downloaded as research copies only | Directive section 35; no production change until a test passes |
 | Dec 9 | Roadmap order: depth charts, box count, pressure, receiver efficiency first | Live 2026 data aimed at the weakest markets; architecture (personnel layer) only after they show signal |
 | Dec 9 | SimCast formations/defense to use real team tendencies (2025 participation + 2026 FTN) | Presentation only; no validation needed |
+| Dec 9 | SimCast real-tendency work moved to the end of the roadmap | Owner: focus on testing model items 1-6 first |
+| Dec 9 | Items rejected in earlier tests stay rejected unless the personnel layer (#11) gives a new way to test them | Each failed out-of-sample in the form tested |

@@ -16,8 +16,9 @@ pass attempts and completions.
    rank and rank changes predict carry/target share and starter changes beyond snap trend, especially for
    thin-data players and committee backs. Test: share MAE and real-line Brier, weeks 5-13 (depth charts exist
    only for 2026, so the split is by week). Cost: low.
-2. **Box count and run defense for rushing.** FTN 2022-26 box count, NGS 8+ box rate, PFR yards before
-   contact. Hypothesis: the opponent's light/heavy-box rate and the rusher's yards before contact explain some
+2. **Box count, run gaps and run defense for rushing.** FTN 2022-26 box count, NGS 8+ box rate, PFR yards before
+   contact, and pbp run direction/gap (every season incl. live 2026: location 99% filled, gap 69%): each offense's
+   gap mix x each defense's yards allowed by gap. Hypothesis: the opponent's light/heavy-box rate and the rusher's yards before contact explain some
    of the rushing-yards residual. Test: leave-one-season-out on 2023-26 residuals, then real lines. Cost: low-medium.
 3. **Pressure matchup for QB play and sacks.** PFR pressures and FTN rushers/blitzers (2022-26, live).
    Hypothesis: offense pressure-allowed x defense pressure-generated predicts sack rate and QB yards beyond EPA
@@ -48,17 +49,20 @@ pass attempts and completions.
     defense picks personnel, box and shell in response. Outcome templates are then drawn conditioned on box /
     personnel where the sample allows. This is the directive's "22-player configuration". It's a big change,
     so it's justified only if items 2-4 show that these variables move outcomes beyond what we already have.
+    Includes "defensive coverage by opposing personnel": real 2023-25 tables exist (e.g. 2025 league: Cover 1
+    on 28% of coverage-charted snaps vs 10 personnel, 16% vs 13 personnel).
 12. **Coverage-aware passing.** Team coverage tendencies (2025 priors) x QB/receiver splits. The man/zone
     receiver test already failed; revisit only through item 11 and QB-level splits.
 
-## SimCast realism (separate track, no effect on forecasts)
+## SimCast realism (LAST, after the model work, per owner Dec 9)
 The video's formations and defensive looks should come from each team's real tendencies, not a generic table:
 - 2025 participation for personnel (MIN: 11 personnel 56%, 12 21%, 21 7%; NE: 11 45%, 21 15%, 12 16%) and
   coverage (MIN D: Cover 2 37%, man 19%; NE D: Cover 1 26%, man 32%).
 - FTN 2026 for QB alignment, motion and blitz (MIN O under center 41%; MIN D blitzes 70% of dropbacks vs 32% league).
-This needs no validation (it's presentation), so it can be done right away.
+Presentation only. Scheduled after roadmap items 1-6 are tested.
 
 ## Deferred / not planned
-Paid data (see `DATA_SOURCES.md`), coordinator profiles (no data source; would be hand-built), tracking-frame
+Receiver route distribution by coverage (needs all routes run; free data has only the targeted route;
+paid: Fantasy Points Coverage Matrix). Run-concept efficiency (inside zone, power...; paid). Paid data (see `DATA_SOURCES.md`), coordinator profiles (no data source; would be hand-built), tracking-frame
 models from the Big Data Bowl (research value, no weekly features to drive them), and halftime / opening-script
 effects (low expected value).
