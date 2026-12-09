@@ -91,7 +91,7 @@ def snap_path(season, week, label):
 # ---------------------------------------------------------------- 1) snapshots
 def week_games(season, week):
     g = pd.read_csv(ROOT / "data" / "raw" / "games.csv")
-    return g[(g.season == season) & (g.week == week) & (g.game_type == "REG")]
+    return g[(g.season == season) & (g.week == week) & g.game_type.isin(("REG", "WC", "DIV", "CON", "SB"))]
 
 
 SLATE_DAYS = {"thu": {3}, "fri": {4}, "sat": {5}, "sun": {6}, "mon": {0}, "all": set(range(7))}

@@ -87,6 +87,8 @@ class Ctx:
         self.props = [r for r in load("props") if r["game_id"].startswith(pre)]
         self.extras = {r["game_id"]: r for r in load("extras")}
         self.boxes = {r["game_id"]: r for r in load("boxscores")}
+        from gridiron.flags import Flags
+        self.flags = Flags(season, week)
         pl = pd.read_parquet(ROOT / "data" / "raw" / "players.parquet")
         self.full = dict(zip(pl.gsis_id, pl.display_name))
         self.shot = {k: v for k, v in zip(pl.gsis_id, pl.get("headshot", pd.Series(dtype=str))) if isinstance(v, str)}
@@ -303,12 +305,13 @@ def prop_board(C, g):
         else:
             pick = None
             line_txt, hit_txt, edge_txt = '<span class="faint">no line yet</span>', "—", "—"
+        why = C.flags.get(r["player_id"], r["team"], r["stat"])
         m = tr.get(r["stat"], {})
         o, u = m.get("over"), m.get("under")
         rec = (f"overs {100 * o['hit']:.0f}% · unders {100 * u['hit']:.0f}%" if o and u else "—")
         if pick and m.get(pick.lower()):
             rec = f'<b style="color:var(--text)">{pick.lower()}s {100 * m[pick.lower()]["hit"]:.0f}%</b> ({m[pick.lower()]["n"]})'
-        out.append(f"""<tr><td><div style="display:flex;align-items:center;gap:10px">{headshot(C, r['player_id'], nm, r['team'], 34)}<span><b>{E(nm)}</b><br><span class="muted" style="font-size:12px">{STAT_LABEL[r['stat']]}</span></span></div></td>
+        out.append(f"""<tr><td><div style="display:flex;align-items:center;gap:10px">{headshot(C, r['player_id'], nm, r['team'], 34)}<span><b>{E(nm)}</b>{thin_badge(why)}<br><span class="muted" style="font-size:12px">{STAT_LABEL[r['stat']]}</span>{thin_note(why)}</span></div></td>
 <td><span class="led" style="font-size:28px">{r['median']:.0f}</span></td><td><span class="ledw" style="font-size:22px;color:var(--soft)">{rng}</span></td>
 <td>{line_txt}</td><td>{hit_txt}</td><td>{edge_txt}</td><td class="soft" style="font-size:13px">{rec}</td></tr>""")
         shown += 1
@@ -445,6 +448,28 @@ def game_page(C, g):
 
 
 # ------------------------------------------------------------------ index
+def thin_badge(why):
+    return f' <span class="thin" title="{E("; ".join(why))}">THIN DATA</span>' if why else ""
+
+
+def thin_note(why):
+    return f'<br><span class="thin-why">{E(" · ".join(why))}</span>' if why else ""
+
+
+def save_flags(C, d):
+    """Keep the thin-data reasons with the ledger the first time a week's card is shown (for grading splits)."""
+    if not C.flags.ok or not len(d) or "pick_id" not in d:
+        return
+    f = ROOT / "predictions" / "ledger" / "flags.csv"
+    old = pd.read_csv(f) if f.exists() else pd.DataFrame(columns=["pick_id", "thin", "why"])
+    new = d[~d.pick_id.isin(old.pick_id)]
+    if not len(new):
+        return
+    why = [C.flags.get(getattr(r, "player_id", None), getattr(r, "gteam", None), r.stat) for r in new.itertuples()]
+    add = pd.DataFrame({"pick_id": new.pick_id, "thin": [bool(w) for w in why], "why": ["; ".join(w) for w in why]})
+    pd.concat([old, add]).to_csv(f, index=False)
+
+
 def picks_card(C):
     P = C.picks
     rows = ""
@@ -452,18 +477,21 @@ def picks_card(C):
         d = P[(P.season == C.season) & (P.week == C.week)]
         if "card" in d:
             d = d[d.card == "official"]
-        d = d.sort_values("edge", ascending=False).head(15)
+        d = d.sort_values("edge", ascending=False)
+        save_flags(C, d)
+        d = d.head(15)
         for r in d.itertuples():
+            why = C.flags.get(getattr(r, "player_id", None), getattr(r, "gteam", None), r.stat)
             res = getattr(r, "result", "")
             res = "" if not isinstance(res, str) else f' <span class="pill">{res}</span>'
             rows += (f'<div class="trow" style="grid-template-columns:2fr 1fr 1fr 1fr"><span style="font-size:14px"><b>{E(str(r.player))}</b> '
-                     f'<span class="muted">{STAT_LABEL.get(r.stat, r.stat)} {str(r.side).lower()} {r.line:g}</span>{res}</span>'
+                     f'<span class="muted">{STAT_LABEL.get(r.stat, r.stat)} {str(r.side).lower()} {r.line:g}</span>{res}{thin_badge(why)}</span>'
                      f'<span class="ledw" style="font-size:22px">{odds_txt(r.odds)}</span><span class="led" style="font-size:22px">{100 * r.gridiron_p:.0f}%</span>'
                      f'<span class="edgepos">{100 * r.edge:+.1f}%</span></div>')
     if not rows:
         rows = '<div class="trow faint" style="grid-template-columns:1fr;font-size:14px">Picks appear here once the early run freezes them.</div>'
     return f"""<div id="picks" class="card hot" style="display:flex;flex-direction:column;gap:10px"><h2 class="cond" style="font-size:30px">OFFICIAL CARD</h2>
-<p class="muted" style="margin:0;font-size:14px">Frozen before kickoff: the bet, the price, Gridiron's hit chance and the edge (read the chance a notch lower; see the trust meter on any game page).</p>
+<p class="muted" style="margin:0;font-size:14px">Frozen before kickoff: the bet, the price, Gridiron's hit chance and the edge (read the chance a notch lower; see the trust meter on any game page). <span class="thin">THIN DATA</span> = little or shaky recent info on that player (few games, back from injury, role change, new QB): the books may know something the stats don't, so trust that edge less. Hover for why.</p>
 <div style="display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:10px;padding-top:6px"><span class="lbl" style="font-size:12px">Bet</span><span class="lbl" style="font-size:12px">Price</span><span class="lbl" style="font-size:12px">Hit</span><span class="lbl" style="font-size:12px">Edge</span></div>{rows}</div>"""
 
 

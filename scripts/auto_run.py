@@ -48,7 +48,7 @@ def schedule():
         RAW.mkdir(parents=True, exist_ok=True)
         urllib.request.urlretrieve("https://github.com/nflverse/nflverse-data/releases/download/schedules/games.csv", f)
     g = pd.read_csv(f)
-    g = g[(g.season == SEASON) & (g.game_type == "REG")].copy()
+    g = g[(g.season == SEASON) & g.game_type.isin(("REG", "WC", "DIV", "CON", "SB"))].copy()   # regular season + playoffs (weeks 19-22)
     t = pd.to_datetime(g.gameday + " " + g.gametime.fillna("13:00"))
     g["kick"] = [x.tz_localize(ET).tz_convert(CT) for x in t]
     return g
@@ -104,7 +104,7 @@ def plan(job="auto", week=None, now=None):
     now = now or datetime.now(CT)
     g = schedule()
     last_kick = g.groupby("week").kick.max()
-    upcoming = int(min([w for w, k in last_kick.items() if k + timedelta(hours=4) > now], default=18))
+    upcoming = int(min([w for w, k in last_kick.items() if k + timedelta(hours=4) > now], default=int(g.week.max())))
     wk = int(week) if week else upcoming
     if job != "auto":
         if job == "grade" and not week:

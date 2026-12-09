@@ -29,7 +29,7 @@ def lineup_keys(season, week):
     from gridiron.forecast import Context, load_overrides
     ctx = Context()
     g = ctx.games
-    wk = g[(g.season == season) & (g.week == week) & (g.game_type == "REG")]
+    wk = g[(g.season == season) & (g.week == week) & g.game_type.isin(("REG", "WC", "DIV", "CON", "SB"))]
     ov = load_overrides()
     out = {}
     for r in wk.itertuples():

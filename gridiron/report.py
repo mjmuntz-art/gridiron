@@ -153,7 +153,7 @@ def run(season, week, n=10000, only=None):
     OUT.mkdir(parents=True, exist_ok=True)
     ctx = Context()
     g = ctx.games
-    wk = g[(g.season == season) & (g.week == week) & (g.game_type == "REG")].sort_values(["gameday", "gametime"])
+    wk = g[(g.season == season) & (g.week == week) & g.game_type.isin(("REG", "WC", "DIV", "CON", "SB"))].sort_values(["gameday", "gametime"])
     slate, team_rows, player_rows, dist_rows, log_rows, prop_rows, extras_rows = [], [], [], [], [], [], []
     box_rows = []
     from .boxscore import build as build_box
@@ -164,7 +164,8 @@ def run(season, week, n=10000, only=None):
         if pd.isna(r.home_qb_id) or pd.isna(r.away_qb_id):
             print("skip (no QB listed)", r.game_id)
             continue
-        fc = forecast_game(ctx, season, week, r.home_team, r.away_team, n=n, keep_logs=0, seed=2026)
+        fc = forecast_game(ctx, season, week, r.home_team, r.away_team, n=n, keep_logs=0, seed=2026,
+                           neutral=str(getattr(r, "location", "")) == "Neutral")   # Super Bowl / international neutral sites
         S, margin, total, P = summarize(fc)
         h, a = r.home_team, r.away_team
         hw = float((margin > 0).mean() + 0.5 * (margin == 0).mean())
