@@ -1,0 +1,98 @@
+{
+ "targets|fit2024|test2025|all": [
+  1.5596,
+  1.5606
+ ],
+ "targets|fit2024|test2025|played": [
+  1.7032,
+  1.7016
+ ],
+ "targets|fit2024|test2026|all": [
+  1.5715,
+  1.5726
+ ],
+ "targets|fit2024|test2026|played": [
+  1.7497,
+  1.7484
+ ],
+ "targets|fit2025|test2024|all": [
+  1.5219,
+  1.5392
+ ],
+ "targets|fit2025|test2024|played": [
+  1.6959,
+  1.7197
+ ],
+ "targets|fit2025|test2026|all": [
+  1.5715,
+  1.5695
+ ],
+ "targets|fit2025|test2026|played": [
+  1.7497,
+  1.7463
+ ],
+ "targets|fit2026|test2024|all": [
+  1.5219,
+  1.5271
+ ],
+ "targets|fit2026|test2024|played": [
+  1.6959,
+  1.7032
+ ],
+ "targets|fit2026|test2025|all": [
+  1.5596,
+  1.5591
+ ],
+ "targets|fit2026|test2025|played": [
+  1.7032,
+  1.7025
+ ],
+ "carries|fit2024|test2025|all": [
+  1.0015,
+  0.9966
+ ],
+ "carries|fit2024|test2025|played": [
+  1.1536,
+  1.1507
+ ],
+ "carries|fit2024|test2026|all": [
+  1.0069,
+  1.0038
+ ],
+ "carries|fit2024|test2026|played": [
+  1.1507,
+  1.1506
+ ],
+ "carries|fit2025|test2024|all": [
+  1.0325,
+  1.039
+ ],
+ "carries|fit2025|test2024|played": [
+  1.1923,
+  1.2108
+ ],
+ "carries|fit2025|test2026|all": [
+  1.0069,
+  0.9952
+ ],
+ "carries|fit2025|test2026|played": [
+  1.1507,
+  1.1435
+ ],
+ "carries|fit2026|test2024|all": [
+  1.0325,
+  1.0576
+ ],
+ "carries|fit2026|test2024|played": [
+  1.1923,
+  1.2317
+ ],
+ "carries|fit2026|test2025|all": [
+  1.0015,
+  0.9966
+ ],
+ "carries|fit2026|test2025|played": [
+  1.1536,
+  1.1531
+ ]
+}

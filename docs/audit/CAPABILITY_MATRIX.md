@@ -130,7 +130,7 @@ or individual matchups. Those sit inside the historical plays it samples, as lea
 | Item | Status | Note |
 |---|---|---|
 | Offensive personnel packages (11, 12, 21...) | DA (hist) | Participation through 2025. FTN 2026 has backfield count only |
-| Depth charts | DA (live) | **Daily timestamped 2026 snapshots, unused.** The Dec 8 note says the books' remaining edge is news / depth charts / roles |
+| Depth charts | FV | E1 (Dec 9): role multipliers on shares + rerun trigger; validated on real 2026 lines |
 | Snap participation | FV | Used for shares, trend, defenders |
 | Starting lineups / injuries / availability | FV | Out/Doubtful/IR removal, overrides, expected QB |
 | 22-player configurations on each snap | N | Architectural (sim samples plays, not lineups) |

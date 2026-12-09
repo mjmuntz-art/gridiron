@@ -374,3 +374,21 @@ Why it matters: V3 lines are captured a median 1.1 h before kickoff (near-closin
   - Writes predictions/ledger/picks.csv and games.csv.
 - odds.py: --slate filter; clv accepts several labels joined with '+'.
 - Mac package: Gridiron_update_Dec8_ledger.zip. Code only; no .gitignore, so it won't overwrite the user's.
+
+
+## Dec 9: E1 depth charts (research/e1_depth_charts.py, results/e1_depth_charts.json)
+Features per RB/WR/TE from the latest chart before the game date: starter (RB1, TE1, WR1-3), backup, unlisted,
+promoted / demoted vs a week earlier. Share multiplier exp(b . x), renormalized per team (team totals unchanged);
+b from a Poisson fit with offset log(sim mean) on the v16 backtests.
+- Daily-chart seasons (2025, 2026): fit 2025 -> test 2026 targets MAE 1.5715 -> 1.5695, carries 1.0069 -> 0.9952
+  (played only: -0.19% / -0.63%); fit 2026 -> test 2025 targets -0.03%, carries -0.49%.
+- The 2024 weekly chart (NFL format, different starter semantics) disagrees (worse when used); not the live feed, so it is
+  left out: the feature applies only where a daily chart exists.
+- Usage the model never projected (<0.25): 3.3% of targets, 4.1% of carries; chart starters among them are rare
+  (26 target cases, 164 carry cases at ~1.3 carries), so most of that is out of reach for any depth-chart rule.
+- Real 2026 lines (fit on 2025 only, dists scaled by the share ratio, played + both sides posted, n=6,908):
+  Brier receptions 0.24463 -> 0.24379, rec yds 0.26045 -> 0.25957, rush yds 0.26444 -> 0.26367 (book 0.24934 overall);
+  main-line side 51.57% -> 51.88%. Team-week bootstrap: 96.7% of resamples better (95% CI -0.0019 to +0.00004).
+- Kept: USE_DEPTH, coefficients fit on 2025+2026 (data/depth_coef.json): targets starter -0.06, backup -0.02,
+  unlisted -0.38, promoted +0.14, demoted -0.16; carries starter -0.01, backup -0.03, unlisted -0.47, promoted +0.16,
+  demoted -0.47. Depth-chart role changes (RB/WR/TE listed / starting) are now part of the automatic rerun trigger.

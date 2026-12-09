@@ -57,7 +57,8 @@ def schedule():
 def news_hash(week):
     """Fingerprint of everything in the free feeds that can change a lineup this week:
     the official injury report (practice status, game status), the weekly roster (signings, releases, trades,
-    IR / suspensions, practice-squad call-ups, depth-chart position) and your own data/overrides.json."""
+    IR / suspensions, practice-squad call-ups, depth-chart position), the daily depth charts (RB/WR/TE listed and
+    starting) and your own data/overrides.json."""
     import hashlib
     RAW.mkdir(parents=True, exist_ok=True)
     base = "https://github.com/nflverse/nflverse-data/releases/download"
@@ -75,6 +76,15 @@ def news_hash(week):
         r = r[r.week == min(week, r.week.max())]
         c = [x for x in ("gsis_id", "team", "status", "position", "depth_chart_position") if x in r.columns]
         parts.append(r[c].astype(str).sort_values(c).to_csv(index=False))
+        # depth charts (E1): who is listed at RB/WR/TE and who starts, from each team's latest daily chart;
+        # backup-order shuffles are ignored so the hash only moves on role changes the model uses
+        f = RAW / f"depth_charts_{SEASON}.parquet"
+        urllib.request.urlretrieve(f"{base}/depth_charts/depth_charts_{SEASON}.parquet", f)
+        d = pd.read_parquet(f, columns=["dt", "team", "gsis_id", "pos_abb", "pos_rank"])
+        d = d[d.pos_abb.isin(["RB", "WR", "TE"]) & d.gsis_id.notna()]
+        d = d[d.dt == d.groupby("team").dt.transform("max")].copy()
+        d["st"] = d.pos_rank <= d.pos_abb.map({"WR": 3}).fillna(1)
+        parts.append(d[["team", "gsis_id", "st"]].drop_duplicates().astype(str).sort_values(["team", "gsis_id", "st"]).to_csv(index=False))
     except Exception as ex:
         print("news check failed:", ex)
         return None

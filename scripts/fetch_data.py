@@ -29,6 +29,9 @@ def main():
         get(f"{BASE}/weekly_rosters/roster_weekly_{y}.parquet", RAW / f"roster_weekly_{y}.parquet")
         get(f"{BASE}/injuries/injuries_{y}.parquet", RAW / f"injuries_{y}.parquet")
         get(f"{BASE}/snap_counts/snap_counts_{y}.parquet", RAW / f"snap_counts_{y}.parquet")
+    for y in sorted({CURRENT - 1, CURRENT}):   # daily timestamped depth charts (E1); 2025+ only
+        if y >= 2025:
+            get(f"{BASE}/depth_charts/depth_charts_{y}.parquet", RAW / f"depth_charts_{y}.parquet")
     get(f"{BASE}/players/players.parquet", RAW / "players.parquet")
     get(f"{BASE}/schedules/games.csv", RAW / "games.csv")
 

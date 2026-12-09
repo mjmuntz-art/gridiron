@@ -29,12 +29,12 @@ their result goes in afterwards, whatever it is.
 | Dec 8 | Opponent defensive injuries | Residuals 2024-26 | Sign flips across seasons | Rejected |
 | Dec 8 | Own OL injuries | Leave-one-season-out | Rush yds -9%/starter, all 3 seasons | Kept (rush only) |
 | Dec 9 | Thin-data flag (keep off official card) | Weeks 5-13 paper bets | Flagged -4.4% ROI vs unflagged -0.8% | Kept (flagged card) |
+| Dec 9 | **E1** Depth charts (starter/backup/unlisted/promoted/demoted) improve target/carry shares | Poisson fit with offset on v16 backtests; fit one season, test others; then fit 2025 -> graded on real 2026 lines | Daily-chart seasons agree: 2025->2026 targets MAE -0.12% (played -0.19%), carries -1.16% (-0.63%); 2026->2025 small gains. Weekly 2024 file (different source) disagrees. Real 2026 lines (6,908 both-sides, played): Brier 0.26098 -> 0.26014, better in receptions, rec yds and rush yds; main-line side 51.57% -> 51.88%; 96.7% of bootstrap resamples better | **Kept** (USE_DEPTH, coefficients in data/depth_coef.json, fit on 2025+26). Applies only where a daily chart exists |
 | Dec 9 | CLOCK_SCALE retune after throwaway fix | Snap counts vs real | 1.055 matches real snaps | Kept; recheck after Week 14 |
 
 ## Queued (from ROADMAP.md, not yet run)
 | ID | Hypothesis | Data | Planned test |
 |---|---|---|---|
-| E1 | Depth chart rank/changes improve share and starter forecasts | depth_charts 2026 | Weeks 5-13 share MAE + real-line Brier |
 | E2 | Opponent box-count tendencies + rusher YBC explain rushing residuals | FTN 2022-26, NGS, PFR | Leave-one-season-out 2023-26, then real lines |
 | E3 | Pressure allowed x generated predicts sacks / QB yards | PFR 2022-26, FTN | Same |
 | E4 | Separation/YACOE/drops/catchable sharpen catch rate and YPT | NGS, PFR, FTN | Same, with a separate catch tilt |

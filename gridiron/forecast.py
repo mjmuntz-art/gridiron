@@ -40,6 +40,7 @@ USE_SWP = True     # target share when playing (Dec 8: tested vs book-line misse
 SWP_HL, SWP_K = 8.0, 0.5
 USE_SWP_RUSH = True
 USE_SNAP_TREND = True
+USE_DEPTH = True        # depth-chart role multipliers on target/carry shares (E1, Dec 9: better vs real 2026 lines out of sample)
 USE_OL_INJ = True       # own offensive-line starters ruled out: rush yards -9% per full-time starter (passing part dropped: books already price it)
 OL_PASS_PER, OL_RUSH_PER = 0.0, 0.09
 USAGE_POWER = 4.0    # how strongly past games are weighted by lineup similarity (0 = not at all)
@@ -525,6 +526,8 @@ class Context:
         tot_t = sum(v for _, v, _ in targets) or 1
         rushers = [(pid, v / tot_r) for pid, v in rushers if v / tot_r >= 0.005]
         targets = [(pid, v / tot_t, g) for pid, v, g in targets if v / tot_t >= 0.005]
+        if USE_DEPTH:
+            rushers, targets = self.depth_adjust(season, week, team, qb, rushers, targets, pos, allpos)
         # red-zone roles: shares near the goal line, blended with overall shares when the sample is small
         self._rz = {}
         if USE_RZ_ROLES:
@@ -553,6 +556,69 @@ class Context:
             targets = [(team + "_WR", 1.0, 0)]
         names.setdefault(qb, qb)
         return rushers, targets, names, pos
+
+    def depth_chart(self, season, team, when):
+        """{gsis_id: (pos, is_starter)} from the latest daily depth chart taken before `when` (None if no chart)."""
+        import json as _json
+        if not hasattr(self, "_dc"):
+            self._dc = {}
+        if season not in self._dc:
+            d = None
+            for fp in (RAW / f"depth_charts_{season}.parquet", RAW / "extra" / f"depth_charts_{season}.parquet"):
+                if fp.exists():
+                    d = pd.read_parquet(fp)
+                    break
+            if d is not None and "dt" in d.columns:
+                d = d[d.pos_abb.isin(["RB", "WR", "TE"]) & d.gsis_id.notna()][["dt", "team", "gsis_id", "pos_abb", "pos_rank"]].copy()
+                d["dt"] = pd.to_datetime(d.dt).dt.tz_convert(None)
+            else:
+                d = None      # weekly-format charts (2024 and earlier) were not validated
+            self._dc[season] = d
+        d = self._dc[season]
+        if d is None:
+            return None
+        x = d[(d.team == team) & (d.dt < when)]
+        if x.empty:
+            return None
+        x = x[x.dt == x.dt.max()]
+        out = {}
+        for pid, ps_, rk in zip(x.gsis_id, x.pos_abb, x.pos_rank):
+            st = rk <= (3 if ps_ == "WR" else 1)
+            if pid not in out or st:
+                out[pid] = (ps_, st)
+        return out
+
+    def depth_adjust(self, season, week, team, qb, rushers, targets, pos, allpos):
+        """E1: multiply each RB/WR/TE share by exp(b . depth features) and renormalize (team totals unchanged).
+        Features: starter, backup, unlisted, promoted / demoted vs the chart a week earlier."""
+        import json as _json
+        if not hasattr(self, "_dcoef"):
+            fp = Path(__file__).resolve().parents[1] / "data" / "depth_coef.json"
+            self._dcoef = _json.load(open(fp)) if fp.exists() else None
+        if not self._dcoef:
+            return rushers, targets
+        g = self.games
+        row = g[(g.season == season) & (g.week == week) & ((g.home_team == team) | (g.away_team == team))]
+        if row.empty:
+            return rushers, targets
+        when = pd.to_datetime(row.gameday.iloc[0])
+        now = self.depth_chart(season, team, when)
+        if not now:
+            return rushers, targets
+        prev = self.depth_chart(season, team, when - pd.Timedelta(days=7))
+        def mult(pid, stat):
+            if pid == qb or allpos.get(pid, pos.get(pid)) == "QB":
+                return 1.0
+            b = self._dcoef[stat]
+            cur, was = now.get(pid), (prev or {}).get(pid)
+            st = bool(cur and cur[1])
+            x = {"starter": st, "backup": bool(cur) and not st, "unlisted": cur is None,
+                 "promoted": bool(prev) and st and not (was and was[1]), "demoted": bool(prev) and bool(was and was[1]) and not st}
+            return float(np.exp(sum(b[k] for k, v in x.items() if v)))
+        r2 = [(pid, v * mult(pid, "carries")) for pid, v in rushers]
+        t2 = [(pid, v * mult(pid, "targets"), gp) for pid, v, gp in targets]
+        sr, stt = sum(v for _, v in r2) or 1.0, sum(v for _, v, _ in t2) or 1.0
+        return [(pid, v / sr) for pid, v in r2], [(pid, v / stt, gp) for pid, v, gp in t2]
 
     def player_eff(self, season, week, rushers, targets, k_t=80.0, k_r=150.0, half_life=16.0, cap=0.25):
         """Per-player efficiency tilt: each player's expected points per target (or carry) from

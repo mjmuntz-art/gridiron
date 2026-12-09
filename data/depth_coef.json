@@ -1,0 +1,17 @@
+{
+ "targets": {
+  "starter": -0.0589,
+  "backup": -0.0247,
+  "unlisted": -0.382,
+  "promoted": 0.1363,
+  "demoted": -0.1614
+ },
+ "carries": {
+  "starter": -0.0062,
+  "backup": -0.0315,
+  "unlisted": -0.4668,
+  "promoted": 0.1619,
+  "demoted": -0.4739
+ },
+ "note": "E1 (Dec 9 2026): depth-chart multipliers on target/carry shares, Poisson fit with offset on 2025+2026 v16 backtests (validated: fit 2025 -> 2026 real lines, Brier better in receptions, rec yds, rush yds). Applied only where a daily timestamped chart exists (2025+)."
+}
