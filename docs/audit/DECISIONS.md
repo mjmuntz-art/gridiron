@@ -1,0 +1,14 @@
+# Decision log
+
+| Date | Decision | Why |
+|---|---|---|
+| Dec 6 | Retire the prior engine; build Gridiron fresh | No accuracy gain over a constant; tests measured machinery, not accuracy |
+| Dec 7 | Vegas lines are never a model input, only a yardstick | Keep Gridiron an independent forecast |
+| Dec 7-8 | Every change must improve both directions (fit one season / test the other) | Guards against tuning to noise on small samples |
+| Dec 8 | Don't buy routes data | +0.2% on targets beyond free snap trends |
+| Dec 8 | Drop man/zone splits, matchup defense, opponent injuries | Each failed out-of-sample |
+| Dec 8 | Freeze ledger rules in RULES.json on first run | Honest forward record |
+| Dec 9 | Thin-data picks go to a flagged card, not the official card | Worse ROI in weeks 5-13; user's call |
+| Dec 9 | Audit against the Football Intelligence Directive; new free data downloaded as research copies only | Directive section 35; no production change until a test passes |
+| Dec 9 | Roadmap order: depth charts, box count, pressure, receiver efficiency first | Live 2026 data aimed at the weakest markets; architecture (personnel layer) only after they show signal |
+| Dec 9 | SimCast formations/defense to use real team tendencies (2025 participation + 2026 FTN) | Presentation only; no validation needed |

@@ -1,0 +1,42 @@
+# Experiment registry
+
+One line per experiment: hypothesis, method, result, decision. Full numbers are in
+`results/CONTEXT_FEATURES_TEST.md` (same dates). New experiments get added here before they are run, and
+their result goes in afterwards, whatever it is.
+
+| Date | Hypothesis | Method | Result | Decision |
+|---|---|---|---|---|
+| Dec 6 | Prior project's 13 engines beat a league-average baseline | Same 45 games, earlier-week data only | Within noise of the constant (-0.14 pts, CI crosses 0) | Prior engine retired; fresh build |
+| Dec 7 | Weather/roof/rest improve the score model | Walk-forward 2018+ | Dome and wind help; cold and rest don't | Kept dome + wind; dropped cold, rest |
+| Dec 7 | Injuries by position group matter | Walk-forward | Small, consistent gain | Kept |
+| Dec 7 | Rain/snow | Outdoor games 2019-26 | Rain -6.4 pts total; snow ~0 | Kept rain, dropped snow |
+| Dec 7 | TD probabilities need recalibration | Fit 2025/test 2026 and reverse | Full recalibration failed the split; RB / QB-rush level shifts passed | Level shifts kept (later retired after structural fixes) |
+| Dec 7 | Rushing efficiency tilt per rusher | Backtest vs recent average | RB/QB rush yds worse | Off |
+| Dec 7 | Receiving efficiency tilt | Backtest | WR/TE/RB rec yds better | Kept |
+| Dec 7 | Run/pass tendencies (PROE) + 4th-down aggressiveness | Backtest | Winners 65.3%, volumes better | Kept |
+| Dec 7 | Matchup defense (pass/run split, share allowed by position) | Backtest | Game and most player results worse | Rejected |
+| Dec 7 | Narrow goal-line field bands + TD anchor | Backtest | TD rates match real by zone; total MAE 10.39 to 10.18 | Kept |
+| Dec 8 | Game-to-game role variation (Gamma k=6) | Backtest + real lines | Medians centred, calibration slope 0.82 to 0.96 | Kept |
+| Dec 8 | Coaching logic (2-pt, late calls, kneels, timeouts, 4th downs) | 900 sims vs 2023-25 decisions | Each rate within a few points of real | Kept |
+| Dec 8 | Share-when-on-field usage (SWP) | Real lines wk 5-13 + 2024 holdout | Target error -4.5%, carries -8.4% | Kept |
+| Dec 8 | Recent snap/carry trends for rushing | Week split | No gain | Rejected |
+| Dec 8 | Team PROE / last-3 / spread for QB volume | Split | Under 0.5%, fails split | Rejected |
+| Dec 8 | Catch-rate blend (sim + own rate + aDOT) | Split | ~1% better | Not built (needs a separate catch tilt). Roadmap #4 |
+| Dec 8 | Tails: low-volume spikes | Coverage of quantiles | Lower tails too fat, not upper | ROLE_K_T = 12 for targets |
+| Dec 8 | Paid routes data (routes x TPRR) | Season 2024/25 swap | +0.2% targets over free snap trend | Not worth buying |
+| Dec 8 | Snap-share trend (USE_SNAP_TREND) | In-model + real lines | Targets/carries MAE better in all 3 seasons | Kept |
+| Dec 8 | Man/zone receiver splits x opponent man rate | 2024-25 participation | No gain even with hindsight | Rejected |
+| Dec 8 | Opponent defensive injuries | Residuals 2024-26 | Sign flips across seasons | Rejected |
+| Dec 8 | Own OL injuries | Leave-one-season-out | Rush yds -9%/starter, all 3 seasons | Kept (rush only) |
+| Dec 9 | Thin-data flag (keep off official card) | Weeks 5-13 paper bets | Flagged -4.4% ROI vs unflagged -0.8% | Kept (flagged card) |
+| Dec 9 | CLOCK_SCALE retune after throwaway fix | Snap counts vs real | 1.055 matches real snaps | Kept; recheck after Week 14 |
+
+## Queued (from ROADMAP.md, not yet run)
+| ID | Hypothesis | Data | Planned test |
+|---|---|---|---|
+| E1 | Depth chart rank/changes improve share and starter forecasts | depth_charts 2026 | Weeks 5-13 share MAE + real-line Brier |
+| E2 | Opponent box-count tendencies + rusher YBC explain rushing residuals | FTN 2022-26, NGS, PFR | Leave-one-season-out 2023-26, then real lines |
+| E3 | Pressure allowed x generated predicts sacks / QB yards | PFR 2022-26, FTN | Same |
+| E4 | Separation/YACOE/drops/catchable sharpen catch rate and YPT | NGS, PFR, FTN | Same, with a separate catch tilt |
+| E5 | Kicker skill + wind on FG | pbp | Walk-forward on FG make rate |
+| E6 | Travel / time zone / altitude / international / surface | schedules | Score-model walk-forward |
