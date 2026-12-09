@@ -40,6 +40,7 @@ USE_SWP = True     # target share when playing (Dec 8: tested vs book-line misse
 SWP_HL, SWP_K = 8.0, 0.5
 USE_SWP_RUSH = True
 USE_SNAP_TREND = True
+USE_KICKER = True       # kicker make-rate skill (E5, Dec 9: 19/20 FG and 18/20 XP season-pair tests better)
 USE_DEPTH = True        # depth-chart role multipliers on target/carry shares (E1, Dec 9: better vs real 2026 lines out of sample)
 USE_OL_INJ = True       # own offensive-line starters ruled out: rush yards -9% per full-time starter (passing part dropped: books already price it)
 OL_PASS_PER, OL_RUSH_PER = 0.0, 0.09
@@ -557,6 +558,63 @@ class Context:
         names.setdefault(qb, qb)
         return rushers, targets, names, pos
 
+    def kicks(self):
+        """Every FG / XP attempt since 2016 with the league make curve of the three seasons before its season."""
+        if hasattr(self, "_kicks"):
+            return self._kicks
+        out = []
+        for y in range(2016, int(self.games.season.max()) + 1):
+            fp = RAW / f"pbp_{y}.parquet"
+            if not fp.exists():
+                continue
+            p = pd.read_parquet(fp, columns=["game_id", "season", "week", "season_type", "posteam", "kicker_player_id", "kick_distance",
+                                             "field_goal_attempt", "field_goal_result", "extra_point_attempt", "extra_point_result"])
+            fg = p[(p.field_goal_attempt == 1) & p.kick_distance.notna()].assign(kind="fg", made=lambda d: (d.field_goal_result == "made").astype(float))
+            xp = p[p.extra_point_attempt == 1].assign(kind="xp", made=lambda d: (d.extra_point_result == "good").astype(float), kick_distance=33.0)
+            out.append(pd.concat([fg, xp])[["game_id", "season", "week", "season_type", "posteam", "kicker_player_id", "kick_distance", "kind", "made"]])
+        k = pd.concat(out)
+        k["posteam"] = k.posteam.replace(TEAM_FIX)
+        k["t"] = k.season * 100 + k.week
+        p0 = np.full(len(k), np.nan)
+        for y in sorted(k.season.unique()):
+            lg = k[(k.season < y) & (k.season >= y - 3)]
+            if lg.empty:
+                continue
+            f = lg[lg.kind == "fg"]
+            d = f.groupby(f.kick_distance.clip(18, 66).astype(int)).made.agg(["sum", "size"])
+            rate = ((d["sum"] + 1) / (d["size"] + 2)).rolling(5, center=True, min_periods=1).mean()
+            curve = np.interp(np.arange(0, 80), rate.index.values, rate.values)
+            m = (k.season == y).values
+            p0[m] = np.where(k.kind.values[m] == "xp", lg[lg.kind == "xp"].made.mean(),
+                             curve[np.minimum(k.kick_distance.values[m], 79).astype(int)])
+        k["res"] = k.made - np.clip(p0, 0.02, 0.995)
+        self._kicks = k.dropna(subset=["res"])
+        return self._kicks
+
+    def kicker_shift(self, season, week, team):
+        """E5: logit shifts on FG / XP make rates for the team's expected kicker (his most recent team kicker),
+        from his makes over the league curve on his previous 60 kicks before this week, shrunk (K = 40)."""
+        import json as _json
+        if not hasattr(self, "_kcoef"):
+            fp = Path(__file__).resolve().parents[1] / "data" / "kicker_coef.json"
+            self._kcoef = _json.load(open(fp)) if fp.exists() else None
+        c = self._kcoef
+        if not c:
+            return 0.0, 0.0
+        k = self.kicks()
+        t = season * 100 + week
+        prior = k[k.t < t]
+        mine = prior[prior.posteam == team]
+        if mine.empty:
+            return 0.0, 0.0
+        kicker = mine.sort_values("t").kicker_player_id.dropna()
+        if kicker.empty:
+            return 0.0, 0.0
+        kicker = kicker.iloc[-1]
+        h = prior[prior.kicker_player_id == kicker].sort_values("t").tail(int(c["window"]))
+        skill = c["scale"] * h.res.sum() / (len(h) + c["K"])
+        return float(c["fg_skill"] * skill), float(c["xp_skill"] * skill)
+
     def depth_chart(self, season, team, when):
         """{gsis_id: (pos, is_starter)} from the latest daily depth chart taken before `when` (None if no chart)."""
         import json as _json
@@ -799,10 +857,11 @@ def forecast_game(ctx, season, week, home, away, home_qb=None, away_qb=None, n=2
         fs, fc_ = ctx.qb_rates(season, week, qb)
         rz = dict(ctx._rz)
         te, re_, td_ = ctx.player_eff(season, week, rush, targ)
+        fgs, xps = ctx.kicker_shift(season, week, team) if USE_KICKER else (0.0, 0.0)
         return Team(team, qb, rush, targ, pass_shift=shift, pace=pace, f_sack=fs, f_scr=fc_,
                     t_eff=te, r_eff=re_, t_depth=td_, pass_tilt=pass_tilt, run_tilt=run_tilt,
                     grp_eff=grp_eff, go_shift=go_shift, two_shift=two_shift, grp_mult=grp_mult,
-                    rz_rushers=rz.get("rush"), rz_targets=rz.get("targ")), names, pos
+                    rz_rushers=rz.get("rush"), rz_targets=rz.get("targ"), fg_shift=fgs, xp_shift=xps), names, pos
 
     H, nh, posh = mk(home, away, home_qb, fh, fa)
     A, na, posa = mk(away, home, away_qb, fa, fh)

@@ -423,3 +423,22 @@ product, defense blitz rate (all minus league). QB games 1,009 (played starters 
   adjusted; scaling count distributions directly doesn't move half-point lines): all played rows n=11,917 Brier
   0.15836 -> 0.15900 (worse in 97% of resamples), main-line side 53.27% -> 52.81%; fit 2024+25 similar.
 - Verdict: rejected. Lesson: per-target backtest gains need the real-line check; here the books already price it.
+
+## Dec 9: E5 kicking (research/e5_kicking.py, results/e5_kicking.json)
+Baseline: league make curve by distance from the prior three seasons (as the sim). Logistic shifts fit on one season, tested on
+each other season 2022-26 (20 pairs), log loss per kick (FG ~1,100 a season, XP ~1,250).
+- Kicker skill (10 x makes over curve on his previous 60 kicks / (n + 40)): FG better in 19/20 (coef 0.35-0.88), XP 18/20.
+- Wind (mph above 5 x distance / 40, schedule wind) + cold (below 40 F): FG 7/20, XP 4/20. Rejected.
+- Kept: USE_KICKER; pooled 2022-26 coefficients FG 0.634, XP 1.165 (data/kicker_coef.json). 2026 week 14 FG shifts range
+  -0.31 (SF) to +0.25 (LV) logits (sd 0.14), i.e. a 45-yarder at ~0.82 league becomes ~0.77 to ~0.85.
+
+## Dec 9: E6 travel and venue (research/e6_travel.py, results/e6_travel.json)
+Walk-forward score model (current: + dome/wind/rain + injuries), margin / total / team points MAE:
+- current: 2020-24 10.067 / 10.353 / 7.368; 2025-26 9.855 / 10.525 / 7.375
+- + tz_shift 10.063 / 10.359 / 7.367; 9.851 / 10.537 / 7.372
+- + early_west 10.066 / 10.355; 9.852 / 10.528
+- + altitude 10.066 / 10.356; 9.835 / 10.529
+- + turf 10.067 / 10.394; 9.855 / 10.535
+- + intl 10.065 / 10.366; 9.854 / 10.523
+- + all 10.053 / 10.412 / 7.382; 9.825 / 10.557 / 7.376
+Verdict: rejected; margin moves of 0.004-0.03 with totals worse are noise on this sample.

@@ -1,0 +1,8 @@
+{
+ "fg_skill": 0.6342,
+ "xp_skill": 1.1651,
+ "window": 60,
+ "K": 40.0,
+ "scale": 10,
+ "note": "E5 (Dec 9 2026): kicker make-rate skill. skill = 10 x (makes - league curve) over his previous 60 kicks / (n + 40); logit shift = coef x skill. Fit on 2022-26 FG / XP; validated 19/20 (FG) and 18/20 (XP) season-pair tests. Wind / cold beyond the curve did not validate."
+}

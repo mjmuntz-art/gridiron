@@ -31,6 +31,14 @@ P_EXIT = 0.06        # chance a player leaves a game early (injury, benching, bl
 CLOCK_SCALE = 1.055  # sim ran ~3% more snaps than real games; slows the clock to match (re-tuned Dec 9 after throwaways stopped running the clock)
 
 
+def _shift_p(p, shift):
+    """Make probability moved by a logit shift (0 = unchanged)."""
+    if not shift:
+        return p
+    p = min(max(float(p), 1e-4), 1 - 1e-4)
+    return 1.0 / (1.0 + math.exp(-(math.log(p / (1 - p)) + shift)))
+
+
 class Tables:
     def __init__(self, t):
         self.t = t
@@ -139,8 +147,9 @@ class Team:
     """Everything the sim needs about one side."""
     def __init__(self, code, qb, rushers, targets, pass_shift=0.0, pace=1.0, f_sack=1.0, f_scr=1.0, two_shift=0.0,
                  t_eff=None, r_eff=None, t_depth=None, pass_tilt=0.0, run_tilt=0.0, grp_eff=None,
-                 go_shift=0.0, grp_mult=None, rz_rushers=None, rz_targets=None):
+                 go_shift=0.0, grp_mult=None, rz_rushers=None, rz_targets=None, fg_shift=0.0, xp_shift=0.0):
         self.code = code
+        self.fg_shift, self.xp_shift = fg_shift, xp_shift   # kicker skill: logit shifts on FG / XP make rates (E5)
         self.qb = qb                          # player id
         self.rushers = rushers                # list of (id, share)
         self.targets = targets                # list of (id, share, grp)
@@ -340,7 +349,7 @@ def simulate_game(tables, home, away, theta_home, theta_away, rng, log=False, hf
                 pat = "2-pt good"
             else:
                 pat = "2-pt failed"
-        elif rng.random() < T["xp_make"]:
+        elif rng.random() < _shift_p(T["xp_make"], teams[team].xp_shift):
             stats[team]["pts"] += 1
             pat = "kick good"
         else:
@@ -541,7 +550,7 @@ def simulate_game(tables, home, away, theta_home, theta_away, rng, log=False, hf
         elif kind == "fg":
             st["fg_att"] += 1
             dist = int(min(yl + 17, 79))
-            made = rng.random() < T["fg_make"][dist]
+            made = rng.random() < _shift_p(T["fg_make"][dist], tm.fg_shift)
             el = 5.0
             if plog is not None:
                 plog.append((q, pre[0], tm.code, pre[1], pre[2], pre[3], f"{dist}-yd field goal", "good" if made else "no good", 0, stats[0]["pts"], stats[1]["pts"]))

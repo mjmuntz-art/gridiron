@@ -1,0 +1,114 @@
+{
+ "current model": {
+  "2020-24": {
+   "margin": 10.0673,
+   "total": 10.3532,
+   "team_pts": 7.3681,
+   "brier": 0.2196,
+   "winners": 0.6468
+  },
+  "2025-26": {
+   "margin": 9.8551,
+   "total": 10.5255,
+   "team_pts": 7.3746,
+   "brier": 0.219,
+   "winners": 0.6393
+  }
+ },
+ "+ tz_shift": {
+  "2020-24": {
+   "margin": 10.0626,
+   "total": 10.3593,
+   "team_pts": 7.3669,
+   "brier": 0.2194,
+   "winners": 0.6438
+  },
+  "2025-26": {
+   "margin": 9.8507,
+   "total": 10.537,
+   "team_pts": 7.3721,
+   "brier": 0.2189,
+   "winners": 0.6371
+  }
+ },
+ "+ early_west": {
+  "2020-24": {
+   "margin": 10.0659,
+   "total": 10.355,
+   "team_pts": 7.3683,
+   "brier": 0.2196,
+   "winners": 0.643
+  },
+  "2025-26": {
+   "margin": 9.8522,
+   "total": 10.5282,
+   "team_pts": 7.3743,
+   "brier": 0.2189,
+   "winners": 0.6393
+  }
+ },
+ "+ altitude": {
+  "2020-24": {
+   "margin": 10.0658,
+   "total": 10.3558,
+   "team_pts": 7.3694,
+   "brier": 0.2196,
+   "winners": 0.643
+  },
+  "2025-26": {
+   "margin": 9.8346,
+   "total": 10.5294,
+   "team_pts": 7.3721,
+   "brier": 0.2183,
+   "winners": 0.6393
+  }
+ },
+ "+ turf": {
+  "2020-24": {
+   "margin": 10.0667,
+   "total": 10.394,
+   "team_pts": 7.3776,
+   "brier": 0.2195,
+   "winners": 0.6453
+  },
+  "2025-26": {
+   "margin": 9.8549,
+   "total": 10.5348,
+   "team_pts": 7.3752,
+   "brier": 0.219,
+   "winners": 0.6393
+  }
+ },
+ "+ intl": {
+  "2020-24": {
+   "margin": 10.0653,
+   "total": 10.3658,
+   "team_pts": 7.3718,
+   "brier": 0.2195,
+   "winners": 0.6482
+  },
+  "2025-26": {
+   "margin": 9.8541,
+   "total": 10.5232,
+   "team_pts": 7.3768,
+   "brier": 0.219,
+   "winners": 0.6393
+  }
+ },
+ "+ all": {
+  "2020-24": {
+   "margin": 10.0529,
+   "total": 10.4124,
+   "team_pts": 7.3824,
+   "brier": 0.219,
+   "winners": 0.6453
+  },
+  "2025-26": {
+   "margin": 9.8247,
+   "total": 10.5571,
+   "team_pts": 7.3764,
+   "brier": 0.2182,
+   "winners": 0.635
+  }
+ }
+}

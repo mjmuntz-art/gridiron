@@ -19,3 +19,5 @@
 | Dec 9 | E2 rushing: box count and run-gap matchups rejected; rusher contact yards left off (not proven) | Failed out of sample / not significant on real lines |
 | Dec 9 | E3 pressure matchups rejected; the sim's sack/pressure logic stays as is | No out-of-sample gain on QB stats or sacks once the baseline is fitted fairly |
 | Dec 9 | E4/E4b receiver efficiency and targeted-route profiles rejected | Per-target gains in backtests, but worse against real 2026 receptions lines |
+| Dec 9 | E5 kicker skill kept (USE_KICKER); wind/cold on kicks rejected | 19/20 FG and 18/20 XP season-pair tests better |
+| Dec 9 | E6 travel / time zone / altitude / turf / international rejected | Within noise on the walk-forward score model |

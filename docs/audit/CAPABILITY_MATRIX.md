@@ -179,8 +179,8 @@ or individual matchups. Those sit inside the historical plays it samples, as lea
 ## 19. Special teams
 | Item | Status | Note |
 |---|---|---|
-| FG by distance | P | **League curve only: no kicker skill, no wind/cold on kicks** |
-| XP | P | League rate |
+| FG by distance | FV | League curve + kicker skill (E5, Dec 9). Wind/cold on kicks tested, rejected |
+| XP | FV | League rate + kicker skill (E5) |
 | Kickoffs / touchbacks / returns | P | League tables, no returner stats |
 | Punts | P | League tables |
 | Onside kicks | FV | |
@@ -191,7 +191,7 @@ or individual matchups. Those sit inside the historical plays it samples, as lea
 |---|---|---|
 | Dome, wind, rain | FV | Walk-forward tested |
 | Cold, snow, rest | R | |
-| Altitude, travel, time zones, international, surface | N | Cheap to test on the score model |
+| Altitude, travel, time zones, international, surface | R | E6 (Dec 9): within noise |
 | Forecast vs observed weather | P | Backtests use observed weather (noted as optimistic) |
 
 ## 21. Officiating
