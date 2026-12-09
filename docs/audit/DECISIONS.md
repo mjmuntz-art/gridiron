@@ -16,3 +16,4 @@
 | Dec 9 | Items rejected in earlier tests stay rejected unless the personnel layer (#11) gives a new way to test them | Each failed out-of-sample in the form tested |
 | Dec 9 | Route work uses targeted routes only (route mix and outcomes given a target); no all-routes data needed | Owner's call; free data covers it; target share stays with the usage model |
 | Dec 9 | E1 depth charts kept (USE_DEPTH); depth-chart role changes now also trigger automatic reruns | Small but consistent out-of-sample gain on real 2026 lines in all three receiving/rushing markets |
+| Dec 9 | E2 rushing: box count and run-gap matchups rejected; rusher contact yards left off (not proven) | Failed out of sample / not significant on real lines |

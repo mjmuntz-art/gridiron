@@ -83,9 +83,9 @@ or individual matchups. Those sit inside the historical plays it samples, as lea
 | Carry shares, rotation | FV | Share-when-on-field, snap trend, role swings |
 | Goal-line / short-yardage allocation | FV | Red-zone carry shares |
 | Rushing distributions (not YPC) | FV | Real plays sampled, so the full distribution is preserved |
-| Run direction / gap | DA (hist + live) | pbp run_location/run_gap. Untested |
+| Run direction / gap | R | E2 (Dec 9): gap-mix x gap-defense interaction ~0 |
 | Run concepts (zone, power, counter...) | ID | Paid (FTN StatsIQ, SIS) |
-| RYOE, yards before/after contact, broken tackles, missed tackles | DA (live) | NGS RYOE, PFR YBC/YAC/BT. Untested. The Dec 8 sim efficiency tilt for rushing was turned off (worse) |
+| RYOE, yards before/after contact, broken tackles, missed tackles | FI | E2 (Dec 9): rusher YBC/YAC helps in 4 of 6 season tests, not significant on real lines; left off |
 | Stuff rate, explosive rate, success rate | P | Inherited from sampled plays |
 | Workload / fatigue | N | |
 | vs specific defenders / OL combos | P | Own OL injuries: rush yards -9% per missing starter (kept) |
@@ -93,7 +93,7 @@ or individual matchups. Those sit inside the historical plays it samples, as lea
 ## 8. Run concept vs defensive front
 | Item | Status | Note |
 |---|---|---|
-| Box count | DA (hist + live) | Participation `defenders_in_box` 2016-25; FTN `n_defense_box` 2022-26; NGS 8+ box rate. **Untested; the best free lead for the rushing market (the weakest market vs the books)** |
+| Box count | R | E2 (Dec 9): team box tendencies flip sign between seasons; no gain on real lines |
 | Fronts (odd/even, tite, bear, over/under) | ID | Paid |
 | Base/nickel/dime | DA (hist) | Participation `defense_personnel` |
 

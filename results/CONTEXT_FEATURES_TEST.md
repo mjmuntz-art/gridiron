@@ -392,3 +392,13 @@ b from a Poisson fit with offset log(sim mean) on the v16 backtests.
 - Kept: USE_DEPTH, coefficients fit on 2025+2026 (data/depth_coef.json): targets starter -0.06, backup -0.02,
   unlisted -0.38, promoted +0.14, demoted -0.16; carries starter -0.01, backup -0.03, unlisted -0.47, promoted +0.16,
   demoted -0.47. Depth-chart role changes (RB/WR/TE listed / starting) are now part of the automatic rerun trigger.
+
+## Dec 9: E2 rushing (research/e2_rushing.py, results/e2_rushing.json)
+Player rushing-yards MAE (played; RB3+ = 3+ projected carries), multiplier exp(b . x) on the sim mean, fit one season / test the others.
+- Box (def_box, off_box): fit 2024 -> 2025 +0.30%, 2026 -0.33%; fit 2025 -> 2024 -0.09%, 2026 +0.26%; fit 2026 -> 2024 -0.26%, 2025 +0.95%. Rejected.
+- Gaps (gap_def, gap_int): all within +/-0.25%, gap_int coefficient sign unstable. Rejected.
+- Rusher (PFR ybc, yac): coefficients +0.17..+0.35 / +0.11..+0.16 every fit; RB3+ MAE fit 2024 -> 2025 +0.71%, 2026 -0.94%;
+  fit 2025 -> 2024 -1.41%, 2026 -0.77%; fit 2026 -> 2024 -1.76%, 2025 +0.13%.
+- Real 2026 rushing lines (played, both sides, n=1,984): rusher fit 2025 Brier 0.26444 -> 0.26380 (66% of resamples better),
+  fit 2024 -> 0.26475, fit 2024+25 -> 0.26393 (59%); all-features 0.26436; box 0.26438. Book 0.24971.
+- Verdict: nothing kept. The rushing gap to the book is not explained by box count, gaps or contact yards at the game level.

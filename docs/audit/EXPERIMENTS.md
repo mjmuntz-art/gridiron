@@ -30,12 +30,12 @@ their result goes in afterwards, whatever it is.
 | Dec 8 | Own OL injuries | Leave-one-season-out | Rush yds -9%/starter, all 3 seasons | Kept (rush only) |
 | Dec 9 | Thin-data flag (keep off official card) | Weeks 5-13 paper bets | Flagged -4.4% ROI vs unflagged -0.8% | Kept (flagged card) |
 | Dec 9 | **E1** Depth charts (starter/backup/unlisted/promoted/demoted) improve target/carry shares | Poisson fit with offset on v16 backtests; fit one season, test others; then fit 2025 -> graded on real 2026 lines | Daily-chart seasons agree: 2025->2026 targets MAE -0.12% (played -0.19%), carries -1.16% (-0.63%); 2026->2025 small gains. Weekly 2024 file (different source) disagrees. Real 2026 lines (6,908 both-sides, played): Brier 0.26098 -> 0.26014, better in receptions, rec yds and rush yds; main-line side 51.57% -> 51.88%; 96.7% of bootstrap resamples better | **Kept** (USE_DEPTH, coefficients in data/depth_coef.json, fit on 2025+26). Applies only where a daily chart exists |
+| Dec 9 | **E2** Box count (defense's box vs runs, box the offense faces), run-gap matchup (offense gap mix x defense yards allowed by gap) and rusher contact yards (PFR yards before / after contact) improve rushing yards | Prior-17-game features, shrunk; Poisson fit with offset on v16 backtests, fit one season / test the other two; then fit 2025 -> real 2026 rushing lines | Box: signs flip between seasons, mixed MAE (+0.96% to -0.33%). Gaps: ~0 (gap interaction sd only 0.04 ypc). Rusher contact yards: consistent positive signs, better in 4 of 6 season tests (-0.7% to -1.8%) but worse on 2025 from both other fits; real 2026 lines Brier 0.26444 -> 0.26380 (fit 2025, better in 66% of resamples) and 0.26475 (fit 2024, worse) | **Rejected** (box, gaps). Rusher contact yards **not proven**: fails the both-directions rule and isn't significant on real lines; left off. Revisit only with more seasons of PFR data |
 | Dec 9 | CLOCK_SCALE retune after throwaway fix | Snap counts vs real | 1.055 matches real snaps | Kept; recheck after Week 14 |
 
 ## Queued (from ROADMAP.md, not yet run)
 | ID | Hypothesis | Data | Planned test |
 |---|---|---|---|
-| E2 | Opponent box-count tendencies + rusher YBC explain rushing residuals | FTN 2022-26, NGS, PFR | Leave-one-season-out 2023-26, then real lines |
 | E3 | Pressure allowed x generated predicts sacks / QB yards | PFR 2022-26, FTN | Same |
 | E4 | Separation/YACOE/drops/catchable sharpen catch rate and YPT | NGS, PFR, FTN | Same, with a separate catch tilt |
 | E4b | Targeted-route profiles (route mix when targeted; catch/air/YAC by route x coverage) improve catch rate and yards per target | participation 2023-25 | Fit 2023-24 profiles, test 2025 receiver games; then 2026 real lines |
