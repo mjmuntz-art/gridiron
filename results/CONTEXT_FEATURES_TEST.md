@@ -412,3 +412,14 @@ product, defense blitz rate (all minus league). QB games 1,009 (played starters 
   or worse in all 6 tests (e.g. fit 2025 -> 2026 MAE 1.3829 -> 1.3862). A first crude base (product of rates, unfitted)
   had made pressure look 2% better; that was the base's misfit, not pressure.
 - Verdict: rejected. Lead for later: fitted weights on prior sack rates are small (offense ~0.2, defense ~0.1, log scale).
+
+## Dec 9: E4 / E4b receiver efficiency and targeted-route profiles (research/e4_receivers.py, results/e4_receivers.json)
+7,335 played receiver-games (1+ projected target). Features from the prior 17 games (route profiles from earlier seasons only).
+- Season splits on totals (rec, rec_yds): mostly within +/-0.5%, signs unstable for drops/route sets.
+- Actual targets held fixed: catch log loss per target, eff set (cr_oe +0.33..+0.54, aDOT -0.13..-0.21) better in all 6 tests
+  (e.g. 2025 0.6225 -> 0.6210); catchable share (+0.64..+0.74) 6/6; route profiles 5/6, smaller; yards per target: no
+  consistent gain.
+- Real 2026 receptions lines (fit 2025; receptions rebuilt as simulated targets x Binomial(catch rate) for BOTH base and
+  adjusted; scaling count distributions directly doesn't move half-point lines): all played rows n=11,917 Brier
+  0.15836 -> 0.15900 (worse in 97% of resamples), main-line side 53.27% -> 52.81%; fit 2024+25 similar.
+- Verdict: rejected. Lesson: per-target backtest gains need the real-line check; here the books already price it.

@@ -1,0 +1,194 @@
+{
+ "rec|eff|fit2024|test2025": [
+  1.4537,
+  1.452
+ ],
+ "rec|eff|fit2024|test2026": [
+  1.4681,
+  1.4688
+ ],
+ "rec|eff|fit2025|test2024": [
+  1.4622,
+  1.4659
+ ],
+ "rec|eff|fit2025|test2026": [
+  1.4681,
+  1.4756
+ ],
+ "rec|eff|fit2026|test2024": [
+  1.4622,
+  1.4604
+ ],
+ "rec|eff|fit2026|test2025": [
+  1.4537,
+  1.4537
+ ],
+ "rec|chart|fit2024|test2025": [
+  1.4537,
+  1.4519
+ ],
+ "rec|chart|fit2024|test2026": [
+  1.4681,
+  1.4702
+ ],
+ "rec|chart|fit2025|test2024": [
+  1.4622,
+  1.4628
+ ],
+ "rec|chart|fit2025|test2026": [
+  1.4681,
+  1.4764
+ ],
+ "rec|chart|fit2026|test2024": [
+  1.4622,
+  1.4623
+ ],
+ "rec|chart|fit2026|test2025": [
+  1.4537,
+  1.4541
+ ],
+ "rec|route|fit2024|test2025": [
+  1.4537,
+  1.4643
+ ],
+ "rec|route|fit2024|test2026": [
+  1.4681,
+  1.4865
+ ],
+ "rec|route|fit2025|test2024": [
+  1.4622,
+  1.4619
+ ],
+ "rec|route|fit2025|test2026": [
+  1.4681,
+  1.468
+ ],
+ "rec|route|fit2026|test2024": [
+  1.4622,
+  1.4608
+ ],
+ "rec|route|fit2026|test2025": [
+  1.4537,
+  1.4486
+ ],
+ "rec|all|fit2024|test2025": [
+  1.4537,
+  1.4618
+ ],
+ "rec|all|fit2024|test2026": [
+  1.4681,
+  1.485
+ ],
+ "rec|all|fit2025|test2024": [
+  1.4622,
+  1.4621
+ ],
+ "rec|all|fit2025|test2026": [
+  1.4681,
+  1.4675
+ ],
+ "rec|all|fit2026|test2024": [
+  1.4622,
+  1.459
+ ],
+ "rec|all|fit2026|test2025": [
+  1.4537,
+  1.444
+ ],
+ "rec_yds|eff|fit2024|test2025": [
+  19.5207,
+  19.5101
+ ],
+ "rec_yds|eff|fit2024|test2026": [
+  20.2113,
+  20.1695
+ ],
+ "rec_yds|eff|fit2025|test2024": [
+  19.3954,
+  19.4868
+ ],
+ "rec_yds|eff|fit2025|test2026": [
+  20.2113,
+  20.2937
+ ],
+ "rec_yds|eff|fit2026|test2024": [
+  19.3954,
+  19.4534
+ ],
+ "rec_yds|eff|fit2026|test2025": [
+  19.5207,
+  19.5915
+ ],
+ "rec_yds|chart|fit2024|test2025": [
+  19.5207,
+  19.5127
+ ],
+ "rec_yds|chart|fit2024|test2026": [
+  20.2113,
+  20.2078
+ ],
+ "rec_yds|chart|fit2025|test2024": [
+  19.3954,
+  19.4195
+ ],
+ "rec_yds|chart|fit2025|test2026": [
+  20.2113,
+  20.3017
+ ],
+ "rec_yds|chart|fit2026|test2024": [
+  19.3954,
+  19.4159
+ ],
+ "rec_yds|chart|fit2026|test2025": [
+  19.5207,
+  19.5562
+ ],
+ "rec_yds|route|fit2024|test2025": [
+  19.5207,
+  19.5777
+ ],
+ "rec_yds|route|fit2024|test2026": [
+  20.2113,
+  20.3247
+ ],
+ "rec_yds|route|fit2025|test2024": [
+  19.3954,
+  19.4172
+ ],
+ "rec_yds|route|fit2025|test2026": [
+  20.2113,
+  20.296
+ ],
+ "rec_yds|route|fit2026|test2024": [
+  19.3954,
+  19.3742
+ ],
+ "rec_yds|route|fit2026|test2025": [
+  19.5207,
+  19.5135
+ ],
+ "rec_yds|all|fit2024|test2025": [
+  19.5207,
+  19.6221
+ ],
+ "rec_yds|all|fit2024|test2026": [
+  20.2113,
+  20.3263
+ ],
+ "rec_yds|all|fit2025|test2024": [
+  19.3954,
+  19.4874
+ ],
+ "rec_yds|all|fit2025|test2026": [
+  20.2113,
+  20.2287
+ ],
+ "rec_yds|all|fit2026|test2024": [
+  19.3954,
+  19.4759
+ ],
+ "rec_yds|all|fit2026|test2025": [
+  19.5207,
+  19.5758
+ ]
+}

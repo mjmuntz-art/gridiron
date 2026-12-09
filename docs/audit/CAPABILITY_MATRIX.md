@@ -56,12 +56,12 @@ or individual matchups. Those sit inside the historical plays it samples, as lea
 | Item | Status | Evidence / note |
 |---|---|---|
 | Routes run, route participation, TPRR, YPRR | R | Dec 8: paid routes data adds ~0.2% on targets beyond free snap trend. Not worth buying |
-| Route trees / types / combos | ID | The participation `route` field covers the **targeted receiver only**, the selection bias the directive warns about. All-routes data is paid |
+| Route trees / types / combos | R (targeted) / ID (all routes) | E4b (Dec 9): targeted-route profiles tested, rejected with E4; all-routes data is paid |
 | Alignment (slot/outside, boundary/field) | ID | Paid (FTN StatsIQ, PFF, Fantasy Points) |
 | Pre-snap motion | DA (live) | FTN `is_motion` (team level, not player) |
 | Target share, air yards share | FV / P | Share-when-on-field + snap trend (validated on real lines). Air yards via depth mix |
 | Separation, cushion | DA (live) | NGS weekly (qualifiers only) |
-| Catch probability, contested, drops | DA (live) | FTN catchable/contested/drop; PFR drops |
+| Catch probability, contested, drops | R | E4 (Dec 9): per-target gain in backtests, worse on real receptions lines |
 | YAC, YAC over expected | P / DA | Efficiency tilt kept; NGS YACOE unused |
 | Explosive reception probability | P | Inherited from real plays + tilt; not player-specific |
 | Red-zone / end-zone targets | FV | |
