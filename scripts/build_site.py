@@ -158,8 +158,9 @@ def page(title, body, active, root=""):
     return f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{E(title)}</title><link rel="stylesheet" href="{FONTS}"><link rel="stylesheet" href="{root}assets/site.css">
+<link rel="icon" type="image/svg+xml" href="{root}assets/brand/gridiron_watermark.svg"><link rel="apple-touch-icon" href="{root}assets/brand/gridiron_profile.png">
 <meta name="apple-mobile-web-app-capable" content="yes"></head><body>
-<header class="top"><div class="wrap topbar"><a class="brand" href="{root}index.html"><span class="led" style="font-size:40px">GRIDIRON</span>
+<header class="top"><div class="wrap topbar"><a class="brand" href="{root}index.html"><img src="{root}assets/brand/gridiron_watermark.svg" alt="" width="44" height="44" style="display:block"><span class="led" style="font-size:40px">GRIDIRON</span>
 <span class="lbl" style="font-size:13px">10,000 sims per game</span></a><nav class="menu">{links}</nav></div></header>
 <div class="wrap"><main>{body.replace('{ROOT}', root)}</main>
 <div class="foot">Gridiron projections are simulations, not guarantees. Generated {datetime.now().strftime('%a %b %d, %I:%M %p')}.</div></div>
@@ -551,6 +552,7 @@ def build(season, week):
     (SITE / "assets" / "logos").mkdir(parents=True, exist_ok=True)
     shutil.copy(ROOT / "site_src" / "site.css", SITE / "assets" / "site.css")
     shutil.copy(ROOT / "site_src" / "box.js", SITE / "assets" / "box.js")
+    shutil.copytree(ROOT / "site_src" / "brand", SITE / "assets" / "brand", dirs_exist_ok=True)
     (SITE / "index.html").write_text(index_page(C))
     for g in C.slate:
         (SITE / "games" / f"{g['game_id']}.html").write_text(game_page(C, g))
