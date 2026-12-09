@@ -381,6 +381,42 @@ def bez(p0, p1, p2, t):
     return (1 - t) ** 2 * p0 + 2 * (1 - t) * t * p1 + t * t * p2
 
 
+def _skill_depth():
+    """Each team's usual skill group from the sim: top RB by carries, top TE and top 3 WRs by targets."""
+    from collections import Counter
+    use = {HOME: Counter(), AWAY: Counter()}
+    for _e in EV:
+        a = _e.get("actor")
+        if isinstance(a, str) and a in JER and _e["kind"] in ("run", "complete", "incomplete"):
+            use[_e["off"]][a] += 1
+    out = {}
+    for t, c in use.items():
+        by = {"RB": [], "TE": [], "WR": []}
+        for pid, _n in c.most_common():
+            p = JER[pid][2]
+            p = "RB" if p == "FB" else p
+            if p in by:
+                by[p].append(pid)
+        out[t] = by
+    return out
+
+
+DEPTH = _skill_depth()
+
+
+def short_name(pid):
+    n = pname(pid)
+    if not n or n == "Backup QB":
+        return n.upper()
+    parts = n.split()
+    if len(parts) < 2:
+        return n.upper()
+    sfx = {"Jr.", "Jr", "Sr.", "II", "III", "IV", "V"}
+    last = " ".join(x for x in parts[1:] if x not in sfx) or parts[-1]
+    first = parts[0] if "." in parts[0] else parts[0][0] + "."      # keep "T.J.", "D.K." as they are
+    return f"{first} {last}".upper()
+
+
 def formation(e):
     """Offense and defense players in offense-local coords (du forward from the ball, v across), with jersey numbers."""
     off = e["off"]
@@ -404,11 +440,27 @@ def formation(e):
     slot = None
     if e["kind"] in ("run",):
         slot = "rb" if pos not in ("WR",) else "wr2"
-    elif e["kind"] in ("complete", "incomplete"):
+    elif e["kind"] in ("complete", "incomplete") and a != qb:     # a throwaway has the QB as its "actor": no target
         slot = {"RB": "rb", "TE": "te", "FB": "rb"}.get(pos, "wr1" if (hash(a) % 2) else "wr3")
+    # usual starters in the other skill spots; the ball-carrier/target takes his spot (or the chosen slot)
+    dep = DEPTH.get(off, {})
+    wrs = (dep.get("WR", []) + [None] * 3)[:3]
+    fill = {"qb": qb, "rb": (dep.get("RB") or [None])[0], "te": (dep.get("TE") or [None])[0],
+            "wr1": wrs[0], "wr2": wrs[1], "wr3": wrs[2]}
+    if isinstance(a, str) and slot and a != qb:
+        if a in wrs and slot.startswith("wr"):
+            slot = ("wr1", "wr2", "wr3")[wrs.index(a)]
+        for k_, v_ in list(fill.items()):
+            if v_ == a and k_ != slot:
+                fill[k_] = fill[slot]          # swap so nobody appears twice
+        fill[slot] = a
     for p in O:
+        pid = fill.get(p["id"])
+        if pid and p["id"] != "qb":
+            p["n"] = pnum(pid, p["n"])
+        if pid:
+            p["name"] = short_name(pid) if p["id"] != "qb" or not str(pid).endswith("_QB2") else "BACKUP QB"
         if p["id"] == slot:
-            p["n"] = pnum(a, p["n"])
             p["hi"] = True
     for k_, p in enumerate(D):
         if not p["n"]:
@@ -570,11 +622,14 @@ def abs_players(e, O, D):
     out = []
     for p in O:
         a, v = to_abs(e, p["du"], p["v"])
-        out.append(dict(id="o_" + p["id"], a=a, v=v, team=e["off"], n=p["n"], hi=p.get("hi")))
+        out.append(dict(id="o_" + p["id"], a=a, v=v, team=e["off"], n=p["n"], hi=p.get("hi"), name=p.get("name"), pk=id(e)))
     for p in D:
         a, v = to_abs(e, p["du"], p["v"])
         out.append(dict(id="d_" + p["id"], a=a, v=v, team=de, n=p["n"], hi=False))
     return out
+
+
+TAG_SIDE = {}
 
 
 def draw_players(cv, m, plist, ball):
@@ -591,6 +646,37 @@ def draw_players(cv, m, plist, ball):
         cv.drawCircle(x, y, r, paint(AMB if q.get("hi") else TC[t]["s"], 255, stroke=max(2.5, r * 0.16)))
         if q["n"]:
             text(cv, q["n"], x, y + r * 0.36, "bc8", r * 1.02, "#FFFFFF", "c")
+    # name tags for the offense's skill players (QB, RB, TE, WRs), drawn last so nothing covers them
+    placed = []
+    for y, x, s, q in pts:
+        nm = q.get("name")
+        if not nm:
+            continue
+        r = max(12.0, s * 1.05)
+        fs = max(15.0, min(24.0, r * 0.78))
+        f = font("bc7", fs)
+        tw = f.measureText(nm) + fs * 0.9
+        th = fs * 1.25 + 4
+        above, below = y - r - fs * 0.55 - 6, y + r + fs * 0.75 + 6
+        ty = above
+        key = (q.get("pk"), q["id"])
+        cands = (above, below, above - th, below + th, above - 2 * th)
+        if key in TAG_SIDE:                       # keep a tag on the same side for the whole play (no flicker)
+            cands = (cands[TAG_SIDE[key]],)
+        for ci, cand in enumerate(cands):
+            box = (x - tw / 2 - 3, cand - fs * 0.62, x + tw / 2 + 3, cand - fs * 0.62 + th)
+            if not any(box[0] < b[2] and box[2] > b[0] and box[1] < b[3] and box[3] > b[1] for b in placed):
+                ty = cand
+                TAG_SIDE.setdefault(key, ci)
+                break
+        else:
+            TAG_SIDE.setdefault(key, 0)
+            ty = cands[0]
+        placed.append((x - tw / 2 - 3, ty - fs * 0.62, x + tw / 2 + 3, ty - fs * 0.62 + th))
+        c = TC[q["team"]]
+        rrect(cv, x - tw / 2, ty - fs * 0.62, tw, fs * 1.25, fs * 0.3, NAVY, 215)
+        cv.drawRect(skia.Rect.MakeXYWH(x - tw / 2, ty + fs * 0.55, tw, 3), paint(AMB if q.get("hi") else (c["s"] if c["s"] != "#000000" else SOFT)))
+        text(cv, nm, x, ty + fs * 0.36, "bc7", fs, AMB if q.get("hi") else "#FFFFFF", "c", spacing=0.5)
     a, v, hgt = ball
     x, y = project(m, a, v)
     s = yard_px(m, a, v)
