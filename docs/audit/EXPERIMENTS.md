@@ -38,5 +38,6 @@ their result goes in afterwards, whatever it is.
 | E2 | Opponent box-count tendencies + rusher YBC explain rushing residuals | FTN 2022-26, NGS, PFR | Leave-one-season-out 2023-26, then real lines |
 | E3 | Pressure allowed x generated predicts sacks / QB yards | PFR 2022-26, FTN | Same |
 | E4 | Separation/YACOE/drops/catchable sharpen catch rate and YPT | NGS, PFR, FTN | Same, with a separate catch tilt |
+| E4b | Targeted-route profiles (route mix when targeted; catch/air/YAC by route x coverage) improve catch rate and yards per target | participation 2023-25 | Fit 2023-24 profiles, test 2025 receiver games; then 2026 real lines |
 | E5 | Kicker skill + wind on FG | pbp | Walk-forward on FG make rate |
 | E6 | Travel / time zone / altitude / international / surface | schedules | Score-model walk-forward |

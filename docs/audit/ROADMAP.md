@@ -27,6 +27,12 @@ pass attempts and completions.
 4. **Receiver efficiency priors.** NGS separation and YACOE, PFR drops, FTN catchable-target rate.
    Hypothesis: these sharpen catch rate and yards per target (a simple catch-rate blend already showed +1% on
    Dec 8). Needs a catch tilt separate from the yardage tilt in the sim. Cost: medium.
+   **4b. Targeted-route profiles (owner, Dec 9: only the routes he was targeted on matter).** Participation
+   2023-25 records the route of every targeted receiver, with coverage on most of them. Use it for what happens
+   *given a target*: each receiver's route mix when targeted, and catch rate / air yards / YAC by route (and by
+   coverage, shrunk to league). This feeds catch rate and yards per target, not who gets the target (target share
+   stays with the usage model; the man/zone target test already failed). Limit: no 2026 route data, so profiles
+   come from 2023-25 and need shrinkage for role changes and rookies.
 
 ## Tier 2: real but smaller or slower
 5. **Kicker skill + wind on kicks.** Kicker FG accuracy over expected (shrunk) + wind/cold effect on make
@@ -62,7 +68,6 @@ The video's formations and defensive looks should come from each team's real ten
 Presentation only. Scheduled after roadmap items 1-6 are tested.
 
 ## Deferred / not planned
-Receiver route distribution by coverage (needs all routes run; free data has only the targeted route;
-paid: Fantasy Points Coverage Matrix). Run-concept efficiency (inside zone, power...; paid). Paid data (see `DATA_SOURCES.md`), coordinator profiles (no data source; would be hand-built), tracking-frame
+Run-concept efficiency (inside zone, power...; paid). Paid data (see `DATA_SOURCES.md`), coordinator profiles (no data source; would be hand-built), tracking-frame
 models from the Big Data Bowl (research value, no weekly features to drive them), and halftime / opening-script
 effects (low expected value).
