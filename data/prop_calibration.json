@@ -1,0 +1,11 @@
+{
+ "note": "Over/under probability calibration: logit(p_true)=a+b*logit(p_model). Refit Dec 8 on REAL sportsbook lines (V3 frozen lines, 2026 wk5-13). Yards improved in both week-split tests; counts were mixed, so counts are left uncalibrated.",
+ "yards": [
+  0.0137,
+  0.8317
+ ],
+ "counts": [
+  0.0,
+  1.0
+ ]
+}

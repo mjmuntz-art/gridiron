@@ -1,0 +1,99 @@
+# Gridiron on autopilot. Checks every hour at :40 and runs whatever is due (see scripts/auto_run.py):
+# Wed early card, Thu/Fri/Sat morning injury reruns, closing runs before each game day, Tue grading.
+# Then saves the results to this repo and publishes the website to GitHub Pages.
+# Manual run: Actions tab -> Gridiron -> Run workflow (pick a job, or "auto").
+name: Gridiron
+
+on:
+  schedule:
+    - cron: "40 * * * *"
+  workflow_dispatch:
+    inputs:
+      job:
+        description: "What to run (auto = whatever is due now)"
+        type: choice
+        default: auto
+        options: [auto, early, daily, update, final-thu, final-fri, final-sat, final-sun, final-mon, grade, site]
+      week:
+        description: "Week (leave blank for the current week)"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: gridiron
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    outputs:
+      job: ${{ steps.due.outputs.job }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install
+        run: pip install -r requirements.txt
+
+      - name: What is due?
+        id: due
+        run: python scripts/auto_run.py plan "${{ inputs.job || 'auto' }}" "${{ inputs.week }}" | tee -a "$GITHUB_OUTPUT"
+
+      - name: Restore NFL data
+        if: steps.due.outputs.job != 'none'
+        uses: actions/cache@v4
+        with:
+          path: |
+            data/raw
+            data/simtables_*.pkl
+          key: nfl-data-${{ steps.due.outputs.cache_key }}-${{ github.run_id }}
+          restore-keys: |
+            nfl-data-${{ steps.due.outputs.cache_key }}-
+            nfl-data-
+
+      - name: Odds key (from the SGO_API_KEY repository secret, never stored in the repo)
+        if: steps.due.outputs.job != 'none'
+        env:
+          SGO: ${{ secrets.SGO_API_KEY }}
+        run: printf '%s' "$SGO" > data/odds_api_key.txt
+
+      - name: Run
+        if: steps.due.outputs.job != 'none'
+        run: python scripts/auto_run.py run "${{ steps.due.outputs.job }}" "${{ steps.due.outputs.week }}"
+
+      - name: Save results to the repo (the commit time is the proof the picks came before kickoff)
+        if: steps.due.outputs.job != 'none'
+        run: |
+          rm -f data/odds_api_key.txt
+          git config user.name "gridiron-bot"
+          git config user.email "gridiron-bot@users.noreply.github.com"
+          git add -A predictions data/report data/odds data/auto_state.json site
+          git commit -m "auto: ${{ steps.due.outputs.job }} week ${{ steps.due.outputs.week }}" || echo "nothing new"
+          git pull --rebase --autostash && git push
+
+      - name: Package website
+        if: steps.due.outputs.job != 'none'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploy:
+    needs: run
+    if: needs.run.outputs.job != 'none'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - id: pages
+        uses: actions/deploy-pages@v4

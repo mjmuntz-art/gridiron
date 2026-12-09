@@ -1,0 +1,91 @@
+{
+ "source": "Backtest vs real sportsbook main lines (V3 frozen lines), 2026 weeks 5-13, 500 sims per game. The weekly ledger replaces this as it grows.",
+ "markets": {
+  "pass_att": {
+   "over": {
+    "n": 126,
+    "hit": 0.492
+   },
+   "under": {
+    "n": 220,
+    "hit": 0.514
+   }
+  },
+  "cmp": {
+   "over": {
+    "n": 155,
+    "hit": 0.51
+   },
+   "under": {
+    "n": 158,
+    "hit": 0.538
+   }
+  },
+  "pass_yds": {
+   "over": {
+    "n": 273,
+    "hit": 0.63
+   },
+   "under": {
+    "n": 381,
+    "hit": 0.465
+   }
+  },
+  "rec_yds": {
+   "over": {
+    "n": 1484,
+    "hit": 0.518
+   },
+   "under": {
+    "n": 1906,
+    "hit": 0.502
+   }
+  },
+  "rec": {
+   "over": {
+    "n": 732,
+    "hit": 0.522
+   },
+   "under": {
+    "n": 885,
+    "hit": 0.545
+   }
+  },
+  "rush_yds": {
+   "over": {
+    "n": 664,
+    "hit": 0.474
+   },
+   "under": {
+    "n": 861,
+    "hit": 0.551
+   }
+  }
+ },
+ "tiers": [
+  {
+   "tier": "50-55%",
+   "n": 2808,
+   "said": 0.524,
+   "hit": 0.499
+  },
+  {
+   "tier": "55-60%",
+   "n": 2311,
+   "said": 0.573,
+   "hit": 0.519
+  },
+  {
+   "tier": "60-70%",
+   "n": 2112,
+   "said": 0.639,
+   "hit": 0.537
+  },
+  {
+   "tier": "70%+",
+   "n": 614,
+   "said": 0.756,
+   "hit": 0.537
+  }
+ ]
+}

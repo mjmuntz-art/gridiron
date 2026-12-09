@@ -1,0 +1,45 @@
+games scored: 208
+
+GAME LEVEL
+          metric    sim  season-avg baseline  Vegas (yardstick)
+Team points MAE  7.129                7.542              7.032
+     Margin MAE  9.612               10.394              9.288
+      Total MAE 10.106               10.462              9.784
+ Win prob Brier  0.193                  NaN              0.188
+Winner picked %  0.750                  NaN              0.755
+
+COVERAGE
+   80% range  actual inside
+Team points          0.846
+     Margin          0.875
+      Total          0.808
+
+TEAM VOLUME
+           sim MAE  season-avg MAE  80% coverage
+stat                                           
+pass_att    5.788           6.169         0.825
+rush_att    5.567           5.683         0.839
+targets     5.584           5.950         0.788
+
+PLAYERS (players with prior games for the team)
+ group     stat    n  sim MAE  recent-avg MAE  sim better by %  80% coverage
+   QB pass_att  416    8.624           9.020            4.386         0.709
+   QB      cmp  416    5.996           5.964           -0.540         0.709
+   QB pass_yds  416   71.456          74.533            4.129         0.685
+   QB  pass_td  416    0.998           0.989           -0.916         0.918
+   QB      int  416    0.739           0.732           -1.006         0.950
+   QB rush_yds  416   14.193          13.839           -2.557         0.779
+   RB  carries 1119    3.513           3.771            6.835         0.768
+   RB rush_yds 1235   18.869          19.065            1.027         0.772
+   RB  rush_td 1235    0.310           0.304           -2.029         0.960
+   RB  targets 1235    1.251           1.261            0.811         0.870
+   RB      rec 1235    1.035           1.054            1.736         0.879
+   RB  rec_yds 1235    9.562          10.102            5.349         0.842
+   WR  targets 1849    1.924           2.041            5.736         0.862
+   WR      rec 1849    1.432           1.487            3.702         0.896
+   WR  rec_yds 1849   21.058          22.396            5.972         0.858
+   WR   rec_td 1849    0.323           0.319           -1.227         0.952
+   TE  targets 1067    1.535           1.686            8.970         0.896
+   TE      rec 1067    1.241           1.393           10.922         0.914
+   TE  rec_yds 1067   14.135          15.554            9.121         0.877
+   TE   rec_td 1067    0.216           0.221            2.319         0.951

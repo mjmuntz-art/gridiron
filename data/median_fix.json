@@ -1,0 +1,7 @@
+{
+ "note": "Multiplicative median corrections, graded on official stats (kneels count as QB rushes, spikes as passes) for everyone who took an offensive snap; kept only where a fit on one season moved the other season toward 50/50 in both directions (refit Dec 8 evening). | Dec 8: dropped QB cmp/pass_att fixes (over-corrected in the 2024 holdout and vs real 2026 sportsbook lines).",
+ "QB|carries": 0.8,
+ "QB|rush_yds": 0.8,
+ "RB|rec_yds": 0.92,
+ "RB|rush_yds": 0.93
+}

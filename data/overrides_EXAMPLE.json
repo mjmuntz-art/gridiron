@@ -1,0 +1,17 @@
+{
+ "out": [
+  "J.Jacobs"
+ ],
+ "questionable_ok": [
+  "T.Kelce"
+ ],
+ "qb": {
+  "NE": "T.DeVito"
+ },
+ "weather": {
+  "2026_14_MIN_NE": {
+   "wind": 14,
+   "rain": 0.6
+  }
+ }
+}

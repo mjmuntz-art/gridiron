@@ -1,0 +1,28 @@
+# secrets: never commit
+data/odds_api_key.txt
+data/sgo_api_key.txt
+*.key
+.env
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.DS_Store
+
+# big files rebuilt from nflverse (GitHub keeps a cached copy for the automatic runs)
+data/raw/
+data/simtables_*.pkl
+data/team_games.parquet
+
+# research scratch from backtests
+data/*.jsonl
+data/*.log
+data/*_score.txt
+data/*.txt
+data/backtest_*/
+data/rz_only_partial/
+results/**/*.jsonl
+results/**/*.log
+results/**/*.pkl
+results/**/*.parquet

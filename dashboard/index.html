@@ -1,0 +1,339 @@
+<meta name="dash-one-writer">
+<meta name="dash-form" content="dashboard">
+<style>
+  .gx { display: flex; flex-direction: column; gap: var(--cds-gap-xl); }
+  .gx h1 { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); margin: 0; }
+  .gx h2 { font-size: var(--cds-font-size-heading); font-weight: var(--cds-font-weight-medium); margin: 0 0 var(--cds-gap-sm); }
+  .gx h3 { font-size: var(--cds-font-size-body); font-weight: var(--cds-font-weight-medium); margin: var(--cds-gap-md) 0 var(--cds-gap-xs); }
+  .gx .lede { color: var(--color-fg-muted); margin: var(--cds-gap-xs) 0 0; max-width: 70ch; }
+  .gx .muted { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); }
+  .gx .card { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-lg); }
+  .gx .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: var(--cds-gap-lg); }
+  .gx .tw { overflow-x: auto; }
+  .gx table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; font-size: var(--cds-font-size-caption); }
+  .gx th, .gx td { padding: 6px 8px; border-bottom: 1px solid var(--color-border-line); text-align: right; white-space: nowrap; }
+  .gx th { color: var(--color-fg-muted); font-weight: var(--cds-font-weight-medium); }
+  .gx th:first-child, .gx td:first-child, .gx .l { text-align: left; }
+  .gx tr.pick td { background: color-mix(in srgb, var(--color-fg) 6%, transparent); }
+  .gx tbody tr.click { cursor: pointer; }
+  .gx .good { color: var(--color-ok); }
+  .gx .bad { color: var(--color-bad); }
+  .gx .score { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: var(--cds-gap-md); text-align: center; }
+  .gx .score .big { font-family: var(--font-anthropic-serif); font-size: 44px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .gx .score .tm { font-weight: var(--cds-font-weight-medium); }
+  .gx .chips { display: flex; flex-wrap: wrap; gap: var(--cds-gap-sm); margin-top: var(--cds-gap-md); justify-content: center; }
+  .gx .chip { border: 1px solid var(--color-border-line); border-radius: 999px; padding: 3px 10px; font-size: var(--cds-font-size-caption); font-variant-numeric: tabular-nums; }
+  .gx .chart { position: relative; min-height: 190px; }
+  .gx .tip { position: absolute; pointer-events: none; background: var(--cds-surface-popover); border: 1px solid var(--cds-border); box-shadow: var(--cds-shadow-popover); border-radius: var(--cds-radius); padding: 4px 8px; font-size: var(--cds-font-size-caption); color: var(--cds-text-secondary); white-space: nowrap; }
+  .gx .chart text { fill: var(--cds-text-secondary); font-size: var(--cds-font-size-caption); }
+  .gx .log { max-height: 420px; overflow-y: auto; }
+  .gx .bar { display: inline-block; height: 8px; border-radius: 4px; vertical-align: middle; margin-right: 6px; }
+  .gx details summary { cursor: pointer; color: var(--color-fg-muted); }
+  .gx .selrow { display: flex; gap: var(--cds-gap-md); align-items: center; flex-wrap: wrap; }
+  @media print { .gx .log { max-height: none; } }
+</style>
+
+<div class="gx">
+  <header id="top">
+    <h1>Gridiron NFL simulator: Week 14</h1>
+    <p class="lede" data-draw="takeaway">—</p>
+  </header>
+
+  <section id="accuracy" class="card">
+    <h2>How accurate it has been</h2>
+    <p class="muted">Walk-forward backtest: every game from Week 5 on in 2025 and 2026, each simulated using only information available before kickoff. Lower error is better. The Vegas line is shown only as a yardstick; it is never a model input.</p>
+    <div class="tw">
+      <table data-source="accuracy_game" data-row-key="metric">
+        <thead><tr><th data-field="metric">Measure</th><th data-field="sim">Simulator</th><th data-field="baseline">Season-average baseline</th><th data-field="vegas">Vegas line</th></tr></thead>
+        <tbody data-draw="acc_game"></tbody>
+      </table>
+    </div>
+    <h3>Player projections vs. each player's recent average</h3>
+    <div class="tw">
+      <table data-source="accuracy_players" data-row-key="key">
+        <thead><tr><th data-field="group">Group</th><th data-field="stat_label">Stat</th><th data-field="n">Player-games</th><th data-field="sim_mae">Simulator error</th><th data-field="base_mae">Recent-average error</th><th data-field="better_pct">Simulator better by</th><th data-field="coverage">Inside 80% range</th></tr></thead>
+        <tbody data-draw="acc_players"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="slate" class="card">
+    <h2>Week 14 projections</h2>
+    <p class="muted">Average of the simulated games. Tap a game to open it below.</p>
+    <div class="tw">
+      <table data-source="slate" data-row-key="game_id">
+        <thead><tr><th data-field="matchup">Game</th><th data-field="kickoff">Kickoff (ET)</th><th data-field="away_pts">Away</th><th data-field="home_pts">Home</th><th data-field="home_win_pct">Home win</th><th data-field="proj_total">Total</th><th data-field="vegas_spread_home">Vegas home spread</th><th data-field="vegas_total">Vegas total</th></tr></thead>
+        <tbody data-draw="slate_rows"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="game" class="card">
+    <div class="selrow">
+      <h2 style="margin:0">Game breakdown</h2>
+      <select class="dash-select" data-draw="game_pick" aria-label="Game" data-source="slate"></select>
+    </div>
+    <div data-draw="scorebox" data-source="slate" style="margin-top: var(--cds-gap-lg)">—</div>
+
+    <div class="grid2" style="margin-top: var(--cds-gap-lg)">
+      <div>
+        <h3>How the total points fell across the simulations</h3>
+        <div class="chart" data-draw="total_chart" data-source="distributions"></div>
+      </div>
+      <div>
+        <h3>Home margin across the simulations</h3>
+        <div class="chart" data-draw="margin_chart" data-source="distributions"></div>
+      </div>
+    </div>
+
+    <h3>Team projections</h3>
+    <p class="muted">Average, with the range covering the middle 80% of simulated games.</p>
+    <div class="tw">
+      <table data-source="team_stats" data-row-key="key">
+        <thead><tr><th data-field="team">Team</th><th data-field="pts">Points</th><th data-field="plays">Plays</th><th data-field="pass_att">Pass att</th><th data-field="pass_yds">Pass yds</th><th data-field="rush_att">Rush att</th><th data-field="rush_yds">Rush yds</th><th data-field="sacks">Sacks</th><th data-field="turnovers">Turnovers</th><th data-field="td">TDs</th><th data-field="fg_made">FGs</th></tr></thead>
+        <tbody data-draw="team_rows"></tbody>
+      </table>
+    </div>
+
+    <h3>Quarterbacks</h3>
+    <div class="tw">
+      <table data-source="players" data-row-key="player_id">
+        <thead><tr><th data-field="player">Player</th><th data-field="team">Team</th><th data-field="pass_att">Att</th><th data-field="cmp">Cmp</th><th data-field="pass_yds">Pass yds</th><th data-field="pass_yds_lo">Low</th><th data-field="pass_yds_hi">High</th><th data-field="pass_td">Pass TD</th><th data-field="int">INT</th><th data-field="rush_yds">Rush yds</th><th data-field="p_250_pass_yds">250+ yds</th><th data-field="p_2plus_pass_td">2+ TD</th><th data-field="anytime_td_pct">Rush TD</th></tr></thead>
+        <tbody data-draw="qb_rows"></tbody>
+      </table>
+    </div>
+
+    <h3>Running backs</h3>
+    <div class="tw">
+      <table data-source="players" data-row-key="player_id">
+        <thead><tr><th data-field="player">Player</th><th data-field="team">Team</th><th data-field="carries">Carries</th><th data-field="rush_yds">Rush yds</th><th data-field="rush_yds_lo">Low</th><th data-field="rush_yds_hi">High</th><th data-field="rec">Rec</th><th data-field="rec_yds">Rec yds</th><th data-field="p_60_rush_yds">60+ rush</th><th data-field="p_100_scrimmage">100+ scrim</th><th data-field="anytime_td_pct">Anytime TD</th></tr></thead>
+        <tbody data-draw="rb_rows"></tbody>
+      </table>
+    </div>
+
+    <h3>Receivers and tight ends</h3>
+    <div class="tw">
+      <table data-source="players" data-row-key="player_id">
+        <thead><tr><th data-field="player">Player</th><th data-field="team">Team</th><th data-field="pos">Pos</th><th data-field="targets">Targets</th><th data-field="rec">Rec</th><th data-field="rec_yds">Rec yds</th><th data-field="rec_yds_lo">Low</th><th data-field="rec_yds_hi">High</th><th data-field="p_5plus_rec">5+ rec</th><th data-field="p_60_rec_yds">60+ yds</th><th data-field="anytime_td_pct">Anytime TD</th></tr></thead>
+        <tbody data-draw="wr_rows"></tbody>
+      </table>
+    </div>
+    <p class="muted">Low and High are the 10th and 90th percentiles. Percent columns are the share of simulated games reaching that mark.</p>
+
+    <h3>One simulated game, play by play</h3>
+    <p class="muted">A single simulated game whose score landed close to the typical result. Every simulated game is different; this shows how one could unfold.</p>
+    <div class="tw log">
+      <table data-source="sample_game" data-row-key="key">
+        <thead><tr><th data-field="qtr">Q</th><th data-field="clock">Clock</th><th data-field="offense" class="l">Ball</th><th data-field="situation" class="l">Down and spot</th><th data-field="play" class="l">Play</th><th data-field="player" class="l">Player</th><th data-field="yards">Yds</th><th data-field="result" class="l">Result</th><th data-field="score" class="l">Score</th></tr></thead>
+        <tbody data-draw="log_rows"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <details class="card">
+    <summary>How the simulator works</summary>
+    <p>Team strength comes from opponent-adjusted efficiency (expected points added per play, overall and split into passing and rushing, plus success rate and points) over the last three seasons, weighted toward recent games and refit before every week. A quarterback adjustment compares the expected starter with the quarterbacks the team's recent results were built on. Those ratings predict each team's points.</p>
+    <p>Each game is then played out snap by snap: run or pass is chosen the way NFL teams call plays in that down, distance, field position, score and clock situation, and every play is a real NFL play drawn from that situation, weighted toward better or worse outcomes by the matchup. The weighting is tuned so the simulated scores average out to the predicted points. Targets and carries go to players by their recent share of the team's usage, after removing players ruled out, so player totals always add up to the team totals.</p>
+    <p>Known limits: injuries are only as current as the latest report; player efficiency is shared across a position group, so a star receiver and a depth receiver gain similar yards per catch; weather, coaching changes and new signings are not modeled.</p>
+  </details>
+</div>
+
+<script>
+  window.gx = window.gx || { game: null };
+  const fmt1 = (v) => (v == null || isNaN(v) ? '—' : (+v).toFixed(1));
+  const pct = (v) => (v == null || isNaN(v) ? '—' : (+v).toFixed(0) + '%');
+  const sgn = (v) => (v == null || isNaN(v) ? '—' : (v > 0 ? '+' : '') + (+v).toFixed(1));
+  window.gx.games = () => { const s = dash.data('slate'); return s.status === 'ok' ? s.data : []; };
+  window.gx.current = () => { const g = window.gx.games(); if (!g.length) return null; return g.find((r) => r.game_id === window.gx.game) || g[0]; };
+  window.gx.redrawGame = () => ['scorebox', 'total_chart', 'margin_chart', 'team_rows', 'qb_rows', 'rb_rows', 'wr_rows', 'log_rows', 'slate_rows'].forEach((n) => dash.draw(n));
+  window.gx.cell = (tr, text, cls) => { const td = document.createElement('td'); td.textContent = text; if (cls) td.className = cls; tr.appendChild(td); return td; };
+  window.gx.fail = (tbody, cols, msg) => { tbody.replaceChildren(); const tr = document.createElement('tr'); const td = document.createElement('td'); td.colSpan = cols; td.className = 'muted l'; td.textContent = msg; tr.appendChild(td); tbody.appendChild(tr); };
+</script>
+
+<script>
+  dash.draw('takeaway', (el) => {
+    const a = dash.data('accuracy_game');
+    if (a.status !== 'ok') { el.textContent = '—'; return; }
+    const m = a.data.find((r) => r.metric === 'Margin error (points)');
+    const t = a.data.find((r) => r.metric === 'Total error (points)');
+    if (!m || !t) { el.textContent = '—'; return; }
+    el.replaceChildren();
+    const add = (txt) => el.appendChild(document.createTextNode(txt));
+    const mark = (txt, row, field) => { const b = document.createElement('b'); b.textContent = txt; b.dataset.source = 'accuracy_game'; b.dataset.field = field; b.dataset.where = 'metric=' + encodeURIComponent(row); el.appendChild(b); };
+    add('Over ' + (+m.games).toLocaleString() + ' backtested games, projected margins missed by ');
+    mark((+m.sim).toFixed(2), m.metric, 'sim');
+    add(' points on average, against ');
+    mark((+m.baseline).toFixed(2), m.metric, 'baseline');
+    add(' for season averages and ');
+    mark((+m.vegas).toFixed(2), m.metric, 'vegas');
+    add(' for the Vegas line. Projected totals missed by ');
+    mark((+t.sim).toFixed(2), t.metric, 'sim');
+    add(', against ');
+    mark((+t.vegas).toFixed(2), t.metric, 'vegas');
+    add(' for Vegas.');
+  });
+
+  dash.draw('acc_game', (tb) => {
+    const d = dash.data('accuracy_game');
+    if (d.status === 'error') return window.gx.fail(tb, 4, 'The backtest scorecard failed to load.');
+    if (d.status !== 'ok') return tb.replaceChildren();
+    tb.replaceChildren();
+    d.data.forEach((r) => {
+      const tr = document.createElement('tr');
+      const lowerBetter = !/picked/i.test(r.metric);
+      const dec = /Brier/.test(r.metric) ? 3 : /picked/.test(r.metric) ? 1 : 2;
+      const f = (v) => (v == null || v === '' || isNaN(v) ? '—' : (+v).toFixed(dec) + (/picked/.test(r.metric) ? '%' : ''));
+      window.gx.cell(tr, r.metric);
+      const best = lowerBetter ? (+r.sim <= +r.baseline || r.baseline == null) : true;
+      window.gx.cell(tr, f(r.sim));
+      window.gx.cell(tr, f(r.baseline));
+      window.gx.cell(tr, f(r.vegas));
+      tb.appendChild(tr);
+    });
+  });
+
+  dash.draw('acc_players', (tb) => {
+    const d = dash.data('accuracy_players');
+    if (d.status === 'error') return window.gx.fail(tb, 7, 'Player accuracy failed to load.');
+    if (d.status !== 'ok') return tb.replaceChildren();
+    tb.replaceChildren();
+    d.data.forEach((r) => {
+      const tr = document.createElement('tr');
+      tr.dataset.key = r.key;
+      window.gx.cell(tr, r.group); window.gx.cell(tr, r.stat_label);
+      window.gx.cell(tr, (+r.n).toLocaleString());
+      window.gx.cell(tr, (+r.sim_mae).toFixed(2)); window.gx.cell(tr, (+r.base_mae).toFixed(2));
+      const b = +r.better_pct;
+      window.gx.cell(tr, (b > 0 ? '+' : '') + b.toFixed(0) + '%', b >= 3 ? 'good' : b <= -3 ? 'bad' : '');
+      window.gx.cell(tr, (100 * +r.coverage).toFixed(0) + '%');
+      tb.appendChild(tr);
+    });
+  });
+
+  dash.draw('slate_rows', (tb) => {
+    const d = dash.data('slate');
+    if (d.status === 'error') return window.gx.fail(tb, 8, 'The Week 14 projections failed to load.');
+    if (d.status !== 'ok') return tb.replaceChildren();
+    tb.replaceChildren();
+    const cur = window.gx.current();
+    d.data.forEach((r) => {
+      const tr = document.createElement('tr');
+      tr.className = 'click' + (cur && cur.game_id === r.game_id ? ' pick' : '');
+      tr.dataset.key = r.game_id;
+      tr.onclick = () => { window.gx.game = r.game_id; window.gx.redrawGame(); dash.draw('game_pick'); };
+      window.gx.cell(tr, r.matchup);
+      window.gx.cell(tr, r.kickoff);
+      window.gx.cell(tr, fmt1(r.away_pts)); window.gx.cell(tr, fmt1(r.home_pts));
+      window.gx.cell(tr, pct(r.home_win_pct)); window.gx.cell(tr, fmt1(r.proj_total));
+      window.gx.cell(tr, r.vegas_spread_home == null ? '—' : sgn(r.vegas_spread_home));
+      window.gx.cell(tr, r.vegas_total == null ? '—' : fmt1(r.vegas_total));
+      tb.appendChild(tr);
+    });
+  });
+
+  dash.draw('game_pick', (sel) => {
+    const g = window.gx.games();
+    sel.replaceChildren(...g.map((r) => new Option(r.matchup + '  (' + r.kickoff + ')', r.game_id)));
+    const cur = window.gx.current();
+    if (cur) sel.value = cur.game_id;
+    sel.onchange = () => { window.gx.game = sel.value; window.gx.redrawGame(); };
+  });
+
+  dash.draw('scorebox', (el) => {
+    const r = window.gx.current();
+    if (!r) { el.textContent = '—'; return; }
+    el.replaceChildren();
+    const w = (tag, cls, txt, field) => { const e = document.createElement(tag); if (cls) e.className = cls; e.textContent = txt; if (field) { e.dataset.source = 'slate'; e.dataset.field = field; e.dataset.where = 'game_id=' + encodeURIComponent(r.game_id); } return e; };
+    const box = w('div', 'score', '');
+    const side = (team, qb, ptsField, winField) => { const c = document.createElement('div'); c.append(w('div', 'tm', team), w('div', 'big', fmt1(r[ptsField]), ptsField), w('div', 'muted', qb + ' at QB')); const wp = w('div', '', '', null); wp.append(w('span', '', pct(r[winField]), winField), document.createTextNode(' to win')); c.appendChild(wp); return c; };
+    box.append(side(r.away, r.away_qb, 'away_pts', 'away_win_pct'), w('div', 'muted', 'at'), side(r.home, r.home_qb, 'home_pts', 'home_win_pct'));
+    el.appendChild(box);
+    const chips = w('div', 'chips', '');
+    const chip = (label, field, val) => { const c = w('span', 'chip', ''); c.append(document.createTextNode(label + ' '), w('b', '', val, field)); return c; };
+    chips.append(chip('Projected total', 'proj_total', fmt1(r.proj_total)),
+      chip('80% range of totals', 'total_lo', fmt1(r.total_lo)), chip('to', 'total_hi', fmt1(r.total_hi)),
+      chip('Home margin', 'proj_margin', sgn(r.proj_margin)),
+      chip('Tie', 'tie_pct', (+r.tie_pct).toFixed(1) + '%'),
+      chip('Vegas home spread', 'vegas_spread_home', r.vegas_spread_home == null ? 'none' : sgn(r.vegas_spread_home)),
+      chip('Vegas total', 'vegas_total', r.vegas_total == null ? 'none' : fmt1(r.vegas_total)),
+      chip('Simulated games', 'sims', (+r.sims).toLocaleString()));
+    el.appendChild(chips);
+  });
+
+  window.gx.histo = (el, kind, label) => {
+    const r = window.gx.current();
+    const d = dash.data('distributions');
+    el.replaceChildren();
+    if (!r || d.status !== 'ok') { el.textContent = d.status === 'error' ? 'Distribution failed to load.' : ''; return; }
+    const rows = d.data.filter((x) => x.game_id === r.game_id && x.kind === kind).map((x) => ({ ...x, lo: +x.lo, pct: +x.pct }));
+    const W = el.clientWidth || 320, H = 190, m = { t: 8, r: 8, b: 26, l: 34 };
+    const x = d3.scaleBand().domain(rows.map((x) => x.lo)).range([m.l, W - m.r]).padding(0.12);
+    const y = d3.scaleLinear().domain([0, d3.max(rows, (x) => x.pct) || 1]).nice().range([H - m.b, m.t]);
+    const svg = d3.select(el).append('svg').attr('width', W).attr('height', H).attr('role', 'img').attr('aria-label', label + ' distribution for ' + r.matchup);
+    svg.append('g').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x).tickValues(rows.filter((_, i) => i % Math.max(1, Math.round(rows.length / (W / 45))) === 0).map((x) => x.lo)).tickSize(0)).call((g) => g.select('.domain').style('stroke', 'var(--cds-chart-axis)'));
+    svg.append('g').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(4).tickFormat((v) => v + '%').tickSize(-(W - m.l - m.r))).call((g) => { g.select('.domain').remove(); g.selectAll('line').style('stroke', 'var(--cds-chart-grid)'); });
+    const tip = d3.select(el).append('div').attr('class', 'tip').style('display', 'none');
+    svg.append('g').selectAll('rect').data(rows).join('rect')
+      .attr('x', (x0) => x(x0.lo)).attr('width', x.bandwidth()).attr('y', (x0) => y(x0.pct)).attr('height', (x0) => y(0) - y(x0.pct))
+      .style('fill', dash.colors[0]).attr('rx', 2)
+      .on('pointerenter pointermove', (ev, x0) => { const [px, py] = d3.pointer(ev, el); tip.style('display', null).style('left', Math.min(px + 10, W - 140) + 'px').style('top', Math.max(py - 30, 0) + 'px').text(x0.bin + ': ' + x0.pct.toFixed(1) + '% of sims'); })
+      .on('pointerleave', () => tip.style('display', 'none'));
+    if (kind === 'home_margin') {
+      const z = x(0); if (z != null) svg.append('line').attr('x1', z).attr('x2', z).attr('y1', m.t).attr('y2', H - m.b).style('stroke', 'var(--cds-chart-reference)').style('stroke-dasharray', '3 3');
+    }
+  };
+  dash.draw('total_chart', (el) => window.gx.histo(el, 'total', 'Total points'));
+  dash.draw('margin_chart', (el) => window.gx.histo(el, 'home_margin', 'Home margin'));
+
+  dash.draw('team_rows', (tb) => {
+    const r = window.gx.current(); const d = dash.data('team_stats');
+    if (d.status === 'error') return window.gx.fail(tb, 11, 'Team projections failed to load.');
+    if (!r || d.status !== 'ok') return tb.replaceChildren();
+    tb.replaceChildren();
+    d.data.filter((x) => x.game_id === r.game_id).sort((a, b) => a.home - b.home).forEach((x) => {
+      const tr = document.createElement('tr');
+      tr.dataset.key = x.key;
+      window.gx.cell(tr, x.team);
+      ['pts', 'plays', 'pass_att', 'pass_yds', 'rush_att', 'rush_yds', 'sacks', 'turnovers', 'td', 'fg_made'].forEach((k) => {
+        const td = window.gx.cell(tr, fmt1(x[k]));
+        const s = document.createElement('div'); s.className = 'muted'; s.textContent = fmt1(x[k + '_lo']) + '–' + fmt1(x[k + '_hi']); td.appendChild(s);
+      });
+      tb.appendChild(tr);
+    });
+  });
+
+  window.gx.playerTable = (tb, pos, cols, sortKey, minKey) => {
+    const r = window.gx.current(); const d = dash.data('players');
+    if (d.status === 'error') return window.gx.fail(tb, cols.length + 2, 'Player projections failed to load.');
+    if (!r || d.status !== 'ok') return tb.replaceChildren();
+    tb.replaceChildren();
+    d.data.filter((x) => x.game_id === r.game_id && pos.includes(x.pos) && (!minKey || +x[minKey] >= 1))
+      .sort((a, b) => (+b[sortKey] || 0) - (+a[sortKey] || 0)).forEach((x) => {
+        const tr = document.createElement('tr');
+        tr.dataset.key = x.player_id;
+        window.gx.cell(tr, x.player); window.gx.cell(tr, x.team);
+        cols.forEach(([k, kind]) => window.gx.cell(tr, x[k] == null ? '—' : kind === 'p' ? pct(x[k]) : kind === 's' ? x[k] : fmt1(x[k])));
+        tb.appendChild(tr);
+      });
+  };
+  dash.draw('qb_rows', (tb) => window.gx.playerTable(tb, ['QB'], [['pass_att'], ['cmp'], ['pass_yds'], ['pass_yds_lo'], ['pass_yds_hi'], ['pass_td'], ['int'], ['rush_yds'], ['p_250_pass_yds', 'p'], ['p_2plus_pass_td', 'p'], ['anytime_td_pct', 'p']], 'pass_att'));
+  dash.draw('rb_rows', (tb) => window.gx.playerTable(tb, ['RB'], [['carries'], ['rush_yds'], ['rush_yds_lo'], ['rush_yds_hi'], ['rec'], ['rec_yds'], ['p_60_rush_yds', 'p'], ['p_100_scrimmage', 'p'], ['anytime_td_pct', 'p']], 'touches', 'touches'));
+  dash.draw('wr_rows', (tb) => window.gx.playerTable(tb, ['WR', 'TE'], [['pos', 's'], ['targets'], ['rec'], ['rec_yds'], ['rec_yds_lo'], ['rec_yds_hi'], ['p_5plus_rec', 'p'], ['p_60_rec_yds', 'p'], ['anytime_td_pct', 'p']], 'targets', 'targets'));
+
+  dash.draw('log_rows', (tb) => {
+    const r = window.gx.current(); const d = dash.data('sample_game');
+    if (d.status === 'error') return window.gx.fail(tb, 9, 'The sample game failed to load.');
+    if (!r || d.status !== 'ok') return tb.replaceChildren();
+    tb.replaceChildren();
+    d.data.filter((x) => x.game_id === r.game_id).sort((a, b) => a.n - b.n).forEach((x) => {
+      const tr = document.createElement('tr');
+      tr.dataset.key = x.key;
+      [x.qtr, x.clock].forEach((v) => window.gx.cell(tr, v));
+      [x.offense, x.situation, x.play, x.player || ''].forEach((v) => window.gx.cell(tr, v, 'l'));
+      window.gx.cell(tr, x.yards == null ? '' : x.yards);
+      window.gx.cell(tr, x.result || '', 'l' + (x.result === 'TD' ? ' good' : /INT|FUMBLE/.test(x.result || '') ? ' bad' : ''));
+      window.gx.cell(tr, x.score, 'l');
+      tb.appendChild(tr);
+    });
+  });
+</script>

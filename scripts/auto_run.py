@@ -1,0 +1,206 @@
+"""Automatic weekly runner (used by the GitHub Actions workflow, works on a Mac too).
+
+    python scripts/auto_run.py plan auto          # prints what is due right now (job=..., week=...)
+    python scripts/auto_run.py run final-sun 14   # runs one job
+    python scripts/auto_run.py run auto           # plan + run whatever is due
+
+Jobs (Central time; the workflow checks every hour at :40):
+    early      Wed from 8 am    full projections, early odds snapshot, early card frozen (skipped if already in the ledger)
+    daily      Thu/Fri/Sat 7-10 am   fresh injuries/rosters -> rerun only games whose lineups changed -> rebuild site
+    update     any hour 7 am-10 pm, Wed-Mon: injury report, roster moves (signings, releases, trades, IR, call-ups,
+               depth chart) or data/overrides.json changed since the last run -> same as daily
+               (at most every 2 hours, never inside 95 min of a kickoff, where the closing run takes over)
+    final-xxx  15-85 min before the first kickoff of each game day (thu/fri/sat/sun/mon): closing run + closing odds
+    grade      Tue/Wed from 9 am     grade last week's card (skipped if already graded)
+    site       just rebuild the website
+"""
+import json
+import subprocess
+import sys
+import urllib.request
+from datetime import datetime, timedelta
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+import pandas as pd
+
+ROOT = Path(__file__).resolve().parents[1]
+RAW = ROOT / "data" / "raw"
+STATE = ROOT / "data" / "auto_state.json"
+LEDGER = ROOT / "predictions" / "ledger"
+CT, ET = ZoneInfo("America/Chicago"), ZoneInfo("America/New_York")
+SEASON = 2026
+SIMS = 10000
+DAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
+
+
+def state():
+    return json.loads(STATE.read_text()) if STATE.exists() else {}
+
+
+def save_state(s):
+    STATE.write_text(json.dumps(s, indent=1, sort_keys=True))
+
+
+def schedule():
+    f = RAW / "games.csv"
+    if not f.exists():
+        RAW.mkdir(parents=True, exist_ok=True)
+        urllib.request.urlretrieve("https://github.com/nflverse/nflverse-data/releases/download/schedules/games.csv", f)
+    g = pd.read_csv(f)
+    g = g[(g.season == SEASON) & (g.game_type == "REG")].copy()
+    t = pd.to_datetime(g.gameday + " " + g.gametime.fillna("13:00"))
+    g["kick"] = [x.tz_localize(ET).tz_convert(CT) for x in t]
+    return g
+
+
+def news_hash(week):
+    """Fingerprint of everything in the free feeds that can change a lineup this week:
+    the official injury report (practice status, game status), the weekly roster (signings, releases, trades,
+    IR / suspensions, practice-squad call-ups, depth-chart position) and your own data/overrides.json."""
+    import hashlib
+    RAW.mkdir(parents=True, exist_ok=True)
+    base = "https://github.com/nflverse/nflverse-data/releases/download"
+    parts = []
+    try:
+        f = RAW / f"injuries_{SEASON}.parquet"
+        urllib.request.urlretrieve(f"{base}/injuries/injuries_{SEASON}.parquet", f)
+        i = pd.read_parquet(f)
+        i = i[i.week == week]
+        c = [x for x in ("gsis_id", "report_status", "practice_status", "report_primary_injury") if x in i.columns]
+        parts.append(i[c].astype(str).sort_values(c).to_csv(index=False))
+        f = RAW / f"roster_weekly_{SEASON}.parquet"
+        urllib.request.urlretrieve(f"{base}/weekly_rosters/roster_weekly_{SEASON}.parquet", f)
+        r = pd.read_parquet(f)
+        r = r[r.week == min(week, r.week.max())]
+        c = [x for x in ("gsis_id", "team", "status", "position", "depth_chart_position") if x in r.columns]
+        parts.append(r[c].astype(str).sort_values(c).to_csv(index=False))
+    except Exception as ex:
+        print("news check failed:", ex)
+        return None
+    ov = ROOT / "data" / "overrides.json"
+    parts.append(ov.read_text() if ov.exists() else "")
+    return hashlib.md5("\n".join(parts).encode()).hexdigest()
+
+
+def in_ledger(week):
+    f = LEDGER / "games.csv"
+    if not f.exists():
+        return False
+    G = pd.read_csv(f)
+    return bool(((G.season == SEASON) & (G.week == week)).any())
+
+
+def graded(week):
+    f = LEDGER / "picks.csv"
+    if not f.exists():
+        return True                      # nothing to grade
+    P = pd.read_csv(f)
+    w = P[(P.season == SEASON) & (P.week == week)]
+    return w.empty or w.result.notna().all()
+
+
+def plan(job="auto", week=None, now=None):
+    now = now or datetime.now(CT)
+    g = schedule()
+    last_kick = g.groupby("week").kick.max()
+    upcoming = int(min([w for w, k in last_kick.items() if k + timedelta(hours=4) > now], default=18))
+    wk = int(week) if week else upcoming
+    if job != "auto":
+        if job == "grade" and not week:
+            wk = upcoming - 1
+        return job, wk
+    if not (LEDGER / "RULES.json").exists():
+        print("ledger not in the repo yet (predictions/ledger/RULES.json) -> waiting, nothing runs automatically")
+        return "none", upcoming
+    s = state()
+    day, hr = DAYS[now.weekday()], now.hour
+    # 1) closing run before each game day's first kickoff
+    gw = g[g.week == upcoming]
+    for d, grp in gw.groupby(gw.kick.dt.date):
+        first = grp.kick.min()
+        mins = (first - now).total_seconds() / 60
+        slate = DAYS[first.weekday()]
+        if 15 <= mins <= 85 and f"{upcoming}_{slate}" not in s.get("final", {}):
+            return f"final-{slate}", upcoming
+    # 2) grade last week (Tue/Wed morning)
+    if day in ("tue", "wed") and hr >= 9 and upcoming > 1 and in_ledger(upcoming - 1) and not graded(upcoming - 1):
+        return "grade", upcoming - 1
+    # 3) early card (Wed/Thu from 8 am), only if this week is not frozen yet and kickoff is not close
+    if day in ("wed", "thu") and hr >= 8 and not in_ledger(upcoming) and gw.kick.min() - now > timedelta(hours=3):
+        return "early", upcoming
+    # 4) daily injury pass (Thu/Fri/Sat morning, even if nothing changed: rosters and usage refresh too)
+    today = now.strftime("%Y-%m-%d")
+    if day in ("thu", "fri", "sat") and 7 <= hr <= 10 and today not in s.get("daily", {}) and in_ledger(upcoming):
+        return "daily", upcoming
+    # 5) any time between the early card and the last kickoff: injuries, roster moves or overrides changed -> rerun
+    if in_ledger(upcoming) and 7 <= hr <= 22 and gw.kick.max() > now:
+        nxt = gw.kick[gw.kick > now].min()
+        last = s.get("last_update")
+        lt = datetime.fromisoformat(last) if last else None
+        if lt is not None and lt.tzinfo is None:
+            lt = lt.replace(tzinfo=CT)
+        recent = lt is not None and now - lt < timedelta(hours=2)
+        if (nxt - now) > timedelta(minutes=95) and not recent:
+            h = news_hash(upcoming)
+            if h and h != s.get("inj_hash", {}).get(str(upcoming)):
+                return "update", upcoming
+    return "none", upcoming
+
+
+def sh(*cmd):
+    print("$", " ".join(map(str, cmd)), flush=True)
+    subprocess.run([sys.executable, *map(str, cmd)], cwd=ROOT, check=True)
+
+
+def ensure_data():
+    """First run (or empty cache): download history and build the sim tables."""
+    if not (ROOT / "data" / f"simtables_{SEASON}.pkl").exists() or not (RAW / f"pbp_{SEASON - 1}.parquet").exists():
+        sh(ROOT / "scripts" / "fetch_data.py")
+        sh("-m", "gridiron.sim_data", SEASON)
+
+
+def run(job, week):
+    week = int(week)
+    if job == "none":
+        print("nothing due"); return
+    ensure_data()
+    s = state()
+    L = ROOT / "scripts" / "ledger_week.py"
+    if job == "early":
+        sh(L, "early", SEASON, week, "--sims", SIMS)
+    elif job in ("daily", "update"):
+        sh(ROOT / "scripts" / "run_week.py", SEASON, week, "--sims", SIMS, "--changed")
+        sh(ROOT / "scripts" / "build_site.py", SEASON, week)
+        if job == "daily":
+            s.setdefault("daily", {})[datetime.now(CT).strftime("%Y-%m-%d")] = datetime.now(CT).isoformat(timespec="minutes")
+    elif job.startswith("final-"):
+        slate = job.split("-", 1)[1]
+        sh(L, "final", SEASON, week, "--sims", SIMS, "--slate", slate)
+        s.setdefault("final", {})[f"{week}_{slate}"] = datetime.now(CT).isoformat(timespec="minutes")
+    elif job == "grade":
+        sh(L, "grade", SEASON, week)
+    elif job == "site":
+        sh(ROOT / "scripts" / "build_site.py", SEASON, week)
+    else:
+        raise SystemExit(f"unknown job {job}")
+    if job in ("early", "daily", "update") or job.startswith("final-"):
+        s["last_update"] = datetime.now(CT).isoformat(timespec="minutes")
+        h = news_hash(week)                      # remember the news this run used
+        if h:
+            s.setdefault("inj_hash", {})[str(week)] = h
+    save_state(s)
+
+
+if __name__ == "__main__":
+    a = sys.argv[1:]
+    if not a or a[0] not in ("plan", "run"):
+        raise SystemExit(__doc__)
+    job = a[1] if len(a) > 1 else "auto"
+    week = a[2] if len(a) > 2 and a[2] else None
+    if a[0] == "plan":
+        j, w = plan(job, week)
+        print(f"job={j}\nweek={w}\ncache_key={SEASON}_{w:02d}")
+    else:
+        j, w = plan(job, week) if job == "auto" else (job, week or plan(job)[1])
+        run(j, w)
