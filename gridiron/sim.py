@@ -147,8 +147,9 @@ class Team:
     """Everything the sim needs about one side."""
     def __init__(self, code, qb, rushers, targets, pass_shift=0.0, pace=1.0, f_sack=1.0, f_scr=1.0, two_shift=0.0,
                  t_eff=None, r_eff=None, t_depth=None, pass_tilt=0.0, run_tilt=0.0, grp_eff=None,
-                 go_shift=0.0, grp_mult=None, rz_rushers=None, rz_targets=None, fg_shift=0.0, xp_shift=0.0):
+                 go_shift=0.0, grp_mult=None, rz_rushers=None, rz_targets=None, fg_shift=0.0, xp_shift=0.0, q_play=None):
         self.code = code
+        self.q_play = q_play or {}            # Questionable player -> chance he plays this game (E7)
         self.fg_shift, self.xp_shift = fg_shift, xp_shift   # kicker skill: logit shifts on FG / XP make rates (E5)
         self.qb = qb                          # player id
         self.rushers = rushers                # list of (id, share)
@@ -266,12 +267,18 @@ def simulate_game(tables, home, away, theta_home, theta_away, rng, log=False, hf
                                "targets": 0, "rec": 0, "rec_yds": 0, "rec_td": 0}
         return d
 
+    absent = set()
     for tm_ in (home, away):
         tm_.new_game_roles(rng)
         tm_.exits = {}
         for pid in sorted(set(tm_._r_ids) | set(tm_._t_ids) | {tm_.qb}):
             if rng.random() < P_EXIT:
                 tm_.exits[pid] = rng.uniform(0, 3600)
+        skill = set(tm_._r_ids) | set(tm_._t_ids)
+        for pid in sorted(tm_.q_play):                  # Questionable: sits the whole game with 1 - p
+            if pid in skill and pid != tm_.qb and rng.random() >= tm_.q_play[pid]:
+                tm_.exits[pid] = 1e9
+                absent.add(pid)
     clock = 3600.0
     first_recv = 0 if rng.random() < 0.5 else 1
     off = first_recv
@@ -731,6 +738,8 @@ def simulate_game(tables, home, away, theta_home, theta_away, rng, log=False, hf
             kickoff_to(1 - first_recv)
         if not ot and clock < 0:
             clock = 0
+    for pid in absent:                                  # mark Questionable players who sat (summaries drop these games)
+        pstats[pid] = {"absent": 1}
     return stats, pstats, plog
 
 

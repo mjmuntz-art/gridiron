@@ -21,3 +21,4 @@
 | Dec 9 | E4/E4b receiver efficiency and targeted-route profiles rejected | Per-target gains in backtests, but worse against real 2026 receptions lines |
 | Dec 9 | E5 kicker skill kept (USE_KICKER); wind/cold on kicks rejected | 19/20 FG and 18/20 XP season-pair tests better |
 | Dec 9 | E6 travel / time zone / altitude / turf / international rejected | Within noise on the walk-forward score model |
+| Dec 9 | E7 Questionable handling kept: play-or-sit by practice status x role; own props conditional on playing | Better on real 2026 lines for the players and their teammates (83% of resamples overall) |

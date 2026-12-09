@@ -442,3 +442,15 @@ Walk-forward score model (current: + dome/wind/rain + injuries), margin / total 
 - + intl 10.065 / 10.366; 9.854 / 10.523
 - + all 10.053 / 10.412 / 7.382; 9.825 / 10.557 / 7.376
 Verdict: rejected; margin moves of 0.004-0.03 with totals worse are noise on this sample.
+
+## Dec 9: E7 Questionable players (data/questionable_play.json, research/e7_questionable_grade.py)
+Who plays (took any snap), Questionable RB/WR/TE, regular seasons 2018-2025, by role (offense snap % previous 4 weeks) x final practice:
+  none: DNP .36 / Limited .51 / Full .64; <30%: .38 / .61 / .75; 30-60%: .40 / .69 / .86; 60%+: .55 / .81 / .94.
+Old rule: every Questionable player at 80% of his share. New: he plays or sits per sim with those odds (teammates absorb the
+work when he sits); his own distribution uses only the sims he plays (props are voided if he doesn't).
+A/B (current model, 250 sims, 101 games in 2026 wks 5-13 with a Questionable skill player), real lines, played players:
+- v1 practice-only odds: own Brier 0.17121 -> 0.16779 (73%) but main side 52.6% -> 48.7%; teammates 0.16314 -> 0.16359 (19%).
+- v2 practice x role: own 0.17121 -> 0.16707 (78%), main side 52.6% -> 52.9%; teammates 0.16314 -> 0.16288 (70%);
+  all 0.16391 -> 0.16328 (83%), main side 56.03% -> 56.17%. By market: rec yds 0.16639 -> 0.16519 (92%), ATD 0.16073 ->
+  0.15956 (88%), rush yds 0.16151 -> 0.16089 (70%), receptions 0.16160 -> 0.16244 (16%).
+Kept (v2).

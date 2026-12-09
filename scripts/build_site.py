@@ -255,7 +255,7 @@ def player_medians(C, gid, k=6):
         else:
             a_, au, b_, bu = p.get("rec_med", 0), "rec", p.get("rec_yds_med", 0), "yds"
         rows.append(f"""<div class="trow" style="grid-template-columns:auto 1fr auto">{headshot(C, p['player_id'], nm, p['team'], 42)}
-<div style="min-width:0"><div style="font-size:14px;font-weight:600">{E(nm)} <span class="muted" style="font-weight:400">{p['team']} {p['pos']}</span></div>
+<div style="min-width:0"><div style="font-size:14px;font-weight:600">{E(nm)} <span class="muted" style="font-weight:400">{p['team']} {p['pos']}</span>{q_badge(p)}</div>
 <div style="display:flex;gap:12px;align-items:baseline"><span><span class="led" style="font-size:24px">{a_:.0f}</span> <span class="lbl" style="font-size:11px">{au}</span></span><span><span class="led" style="font-size:24px">{b_:.0f}</span> <span class="lbl" style="font-size:11px">{bu}</span></span></div></div>
 <span class="led" style="font-size:26px">{p.get('anytime_td_pct', 0):.0f}%</span></div>""")
     return (f'<div class="card" style="display:flex;flex-direction:column;gap:10px"><div style="display:flex;justify-content:space-between">'
@@ -449,6 +449,14 @@ def game_page(C, g):
 
 
 # ------------------------------------------------------------------ index
+def q_badge(p):
+    """Questionable players: chance he plays (E7); his numbers are for games he plays."""
+    v = p.get("play_pct")
+    if v is None or v != v:
+        return ""
+    return f' <span class="thin" title="Questionable: plays in {int(v)}% of the sims; his numbers are for games he plays">Q · {int(v)}%</span>'
+
+
 def thin_badge(why):
     return f' <span class="thin" title="{E("; ".join(why))}">THIN DATA</span>' if why else ""
 

@@ -223,6 +223,9 @@ def run(season, week, n=10000, only=None):
                     row[k + "_lo"] = r1(d[k].quantile(0.1) * fx)
                     row[k + "_hi"] = r1(d[k].quantile(0.9) * fx)
                 row["anytime_td_pct"] = round(100 * td_prob(float((td >= 1).mean()), ps), 1)
+                pp_ = d.attrs.get("p_play", 1.0)
+                if pp_ < 0.999:                      # Questionable: chance he plays; his numbers are for games he plays
+                    row["play_pct"] = round(100 * pp_)
                 if is_qb:
                     row["p_250_pass_yds"] = round(100 * float((d.pass_yds >= 250).mean()), 1)
                     row["p_2plus_pass_td"] = round(100 * td_prob(float((d.pass_td >= 2).mean()), "QB2"), 1)

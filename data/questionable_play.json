@@ -1,0 +1,35 @@
+{
+ "by_role": {
+  "no snaps/none": {
+   "Did": 0.364,
+   "Full": 0.64,
+   "Limited": 0.506,
+   "default": 0.542
+  },
+  "<30%": {
+   "Did": 0.382,
+   "Full": 0.752,
+   "Limited": 0.613,
+   "default": 0.598
+  },
+  "30-60%": {
+   "Did": 0.398,
+   "Full": 0.859,
+   "Limited": 0.687,
+   "default": 0.671
+  },
+  "60%+": {
+   "Did": 0.549,
+   "Full": 0.941,
+   "Limited": 0.814,
+   "default": 0.781
+  }
+ },
+ "role_cuts": [
+  0.0001,
+  0.3,
+  0.6
+ ],
+ "default": 0.662,
+ "note": "E7 (Dec 9 2026): share of Questionable RB/WR/TE who took a snap, by role (offense snap % over the previous 4 weeks: none, <30%, 30-60%, 60%+) and final practice status, regular seasons 2018-2025 (2026 held out for the test)."
+}

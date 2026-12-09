@@ -40,6 +40,7 @@ USE_SWP = True     # target share when playing (Dec 8: tested vs book-line misse
 SWP_HL, SWP_K = 8.0, 0.5
 USE_SWP_RUSH = True
 USE_SNAP_TREND = True
+USE_Q_PLAY = True       # Questionable players play or sit in each sim (odds by final practice status); own props judged when he plays (E7)
 USE_KICKER = True       # kicker make-rate skill (E5, Dec 9: 19/20 FG and 18/20 XP season-pair tests better)
 USE_DEPTH = True        # depth-chart role multipliers on target/carry shares (E1, Dec 9: better vs real 2026 lines out of sample)
 USE_OL_INJ = True       # own offensive-line starters ruled out: rush yards -9% per full-time starter (passing part dropped: books already price it)
@@ -367,6 +368,7 @@ class Context:
     def usage(self, season, week, team, qb, half_life=None, max_games=8):
         """Carry and target shares from the team's earlier games, availability-filtered."""
         half_life = USAGE_HL if half_life is None else half_life
+        self._qplay = {}
         p = self.pbp(season)
         p = p[(p.posteam == team) & (p.week < week)]
         weeks = sorted(p.week.unique())[-max_games:]
@@ -407,6 +409,19 @@ class Context:
         if len(iw) or len(inj[inj.week == week]):
             out = set(iw[iw.report_status.isin(["Out", "Doubtful"])].gsis_id)
             ques = set(iw[iw.report_status == "Questionable"].gsis_id)
+            if USE_Q_PLAY:
+                import json as _json
+                if not hasattr(self, "_qtab"):
+                    fp = Path(__file__).resolve().parents[1] / "data" / "questionable_play.json"
+                    self._qtab = _json.load(open(fp)) if fp.exists() else {"default": 0.66}
+                qr = iw[iw.report_status == "Questionable"]
+                for pid_, ps_ in zip(qr.gsis_id, qr.practice_status.fillna("")):
+                    key = str(ps_).split(" ")[0] if str(ps_).strip() else "default"
+                    pct = self.recent_off_pct(season, week, pid_)
+                    cuts = self._qtab.get("role_cuts", [0.0001, 0.3, 0.6])
+                    role = "no snaps/none" if pct < cuts[0] else "<30%" if pct < cuts[1] else "30-60%" if pct < cuts[2] else "60%+"
+                    t_ = self._qtab.get("by_role", {}).get(role, {})
+                    self._qplay[pid_] = float(t_.get(key, t_.get("default", self._qtab["default"])))
         else:
             # this week's report isn't out yet: carry forward last week's Out list only
             lw = inj[(inj.week < week) & (inj.team == team)]
@@ -433,7 +448,7 @@ class Context:
             if active and pid not in active:
                 return 0.0
             if pid in ques and not (pid in ov_ok or names.get(pid) in ov_ok):
-                return 0.8
+                return 1.0 if USE_Q_PLAY else 0.8
             return 1.0
 
         # Re-weight past games by how much they look like this week's lineup: games where the
@@ -557,6 +572,28 @@ class Context:
             targets = [(team + "_WR", 1.0, 0)]
         names.setdefault(qb, qb)
         return rushers, targets, names, pos
+
+    def recent_off_pct(self, season, week, pid, n_weeks=4):
+        """Average offensive snap share over the team's previous n_weeks (0 if he took no snaps)."""
+        if not hasattr(self, "_snp"):
+            self._snp = {}
+        if season not in self._snp:
+            fp = RAW / f"snap_counts_{season}.parquet"
+            if not fp.exists():
+                self._snp[season] = None
+            else:
+                s = pd.read_parquet(fp, columns=["week", "pfr_player_id", "offense_pct", "game_type"])
+                s = s[s.game_type == "REG"]
+                if not hasattr(self, "_pfr2g"):
+                    pl = pd.read_parquet(RAW / "players.parquet", columns=["gsis_id", "pfr_id"]).dropna()
+                    self._pfr2g = dict(zip(pl.pfr_id, pl.gsis_id))
+                s = s.assign(gsis=s.pfr_player_id.map(self._pfr2g))
+                self._snp[season] = s
+        s = self._snp[season]
+        if s is None:
+            return 0.0
+        x = s[(s.gsis == pid) & (s.week < week) & (s.week >= week - n_weeks)]
+        return float(x.offense_pct.mean()) if len(x) else 0.0
 
     def kicks(self):
         """Every FG / XP attempt since 2016 with the league make curve of the three seasons before its season."""
@@ -858,10 +895,13 @@ def forecast_game(ctx, season, week, home, away, home_qb=None, away_qb=None, n=2
         rz = dict(ctx._rz)
         te, re_, td_ = ctx.player_eff(season, week, rush, targ)
         fgs, xps = ctx.kicker_shift(season, week, team) if USE_KICKER else (0.0, 0.0)
+        ov_ok_ = set(load_overrides().get("questionable_ok", []))
+        qp = {pid_: v for pid_, v in getattr(ctx, "_qplay", {}).items()
+              if USE_Q_PLAY and pid_ != qb and pid_ not in ov_ok_ and names.get(pid_) not in ov_ok_}
         return Team(team, qb, rush, targ, pass_shift=shift, pace=pace, f_sack=fs, f_scr=fc_,
                     t_eff=te, r_eff=re_, t_depth=td_, pass_tilt=pass_tilt, run_tilt=run_tilt,
                     grp_eff=grp_eff, go_shift=go_shift, two_shift=two_shift, grp_mult=grp_mult,
-                    rz_rushers=rz.get("rush"), rz_targets=rz.get("targ"), fg_shift=fgs, xp_shift=xps), names, pos
+                    rz_rushers=rz.get("rush"), rz_targets=rz.get("targ"), fg_shift=fgs, xp_shift=xps, q_play=qp), names, pos
 
     H, nh, posh = mk(home, away, home_qb, fh, fa)
     A, na, posa = mk(away, home, away_qb, fa, fh)
@@ -953,10 +993,16 @@ def summarize(fc):
             "targets", "rec", "rec_yds", "rec_td"]
     P = {}
     for pid, lst in players.items():
+        # Questionable players who sat out a sim game (E7) are left out of their own distribution: their props are
+        # judged only in games they play, as sportsbooks settle them. Teammates already absorbed the work in those games.
+        n_abs = sum(1 for st in lst if st.get("absent"))
+        lst = [st for st in lst if not st.get("absent")]
         arr = pd.DataFrame(lst).reindex(columns=keys).fillna(0)
+        n_pl = n - n_abs
         # players absent from a sim game recorded zero in that game
-        if len(arr) < n:
-            arr = pd.concat([arr, pd.DataFrame(0, index=range(n - len(arr)), columns=keys)], ignore_index=True)
+        if len(arr) < n_pl:
+            arr = pd.concat([arr, pd.DataFrame(0, index=range(n_pl - len(arr)), columns=keys)], ignore_index=True)
+        arr.attrs["p_play"] = n_pl / n
         P[pid] = arr
     # offensive-line injuries: scale this team's yardage (players and team totals) in every sim game
     for tm_, (pm, rm, ids, _) in (fc.get("ol_scale") or {}).items():
