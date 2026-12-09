@@ -233,7 +233,10 @@ def describe(e):
 
 # ------------------------------------------------------------------ timeline
 INTRO, OUTRO = 5.0, 9.0
-LINEUP = 0.6                       # players walk to their new spots, down & distance marker shows
+LINEUP = 0.8                       # players walk to their new spots, down & distance marker shows
+
+
+PRESNAP = 0.65                     # players set, lines + down & distance marker visible before the snap
 
 
 def play_len(e):
@@ -256,7 +259,7 @@ for i, e in enumerate(EV):
     if i and EV[i - 1]["q"] != e["q"]:
         SEG.append(dict(type="break", t0=t, t1=t + 2.2, q=e["q"], i=i))
         t += 2.2
-    d = play_len(e) + LINEUP
+    d = play_len(e) + LINEUP + PRESNAP
     SEG.append(dict(type="play", t0=t, t1=t + d, i=i))
     t += d
 TOTAL = t + OUTRO
@@ -467,7 +470,7 @@ def play_positions(e, t):
         mv(qb, -7.0, vb, 0, 0.3)
         catch_du = max(1.0, y * 0.75) if k == "complete" else max(6.0, abs(y) or 12.0)
         catch_v = lerp(rec["v"], vb + (rec["v"] - vb) * 0.55, 0.5)
-        throw, arrive = 0.38, 0.62
+        throw, arrive = 0.30, 0.70
         s_route = ease(tt / arrive)
         r0du, r0v = rec["du"], rec["v"]
         rec["du"], rec["v"] = bez(r0du, catch_du * 0.75, catch_du, s_route), bez(r0v, r0v, catch_v, s_route)
@@ -537,12 +540,20 @@ def pursue(O, D, carrier, ball, tt, start=0.35):
         side = ((k % 5) - 2) * 1.6
         tdu = ball[0] + (lag if p["du"] > ball[0] else -lag * 0.6)
         tv = ball[1] + side
-        p["du"], p["v"] = lerp(p["du"], tdu, s * 0.85), lerp(p["v"], tv, s * 0.7)
+        reach = min(1.0, 9.0 / max(1.0, math.hypot(tdu - p["du"], tv - p["v"])))   # ~9 yards of travel at most
+        p["du"], p["v"] = lerp(p["du"], tdu, s * 0.85 * reach), lerp(p["v"], tv, s * 0.7 * reach)
     for p in O:
         if p is carrier or p["role"] in ("qb",):
             continue
         fwd = 7.0 if p["role"] in ("wr", "te") else 2.0
         p["du"] = p["du"] + fwd * s
+
+
+def snap_ball(ball, tt, vb=26.65):
+    if tt < 0.12:
+        s = ease(tt / 0.12)
+        return [lerp(0.0, ball[0], s), lerp(vb, ball[1], s), lerp(0.3, ball[2], s)]
+    return ball
 
 
 def to_abs(e, du, v):
@@ -614,16 +625,16 @@ def draw_down_marker(cv, m, e, a_los, alpha):
     text(cv, spot(e["off"], e["yl"]), x, yy + 42, "bc7", 20, SOFT, "c", a, spacing=2)
 
 
-def draw_lines(cv, m, e, a_los):
+def draw_lines(cv, m, e, a_los, alpha=1.0):
     for a, c, wdt in ((a_los, "#4DA3FF", 0.55),):
         cv.save(); cv.concat(m)
-        cv.drawRect(skia.Rect.MakeLTRB(0, a * YD - wdt * YD / 2, FIELD_W * YD, a * YD + wdt * YD / 2), paint(c, 235))
+        cv.drawRect(skia.Rect.MakeLTRB(0, a * YD - wdt * YD / 2, FIELD_W * YD, a * YD + wdt * YD / 2), paint(c, int(235 * alpha)))
         cv.restore()
     if e["kind"] not in ("punt",) and "field goal" not in e["kind"] and e["togo"] < e["yl"] - 0.5:
         d = 1 if e["off"] == AWAY else -1
         a = a_los + d * e["togo"]
         cv.save(); cv.concat(m)
-        cv.drawRect(skia.Rect.MakeLTRB(0, a * YD - 3, FIELD_W * YD, a * YD + 3), paint(AMB, 240))
+        cv.drawRect(skia.Rect.MakeLTRB(0, a * YD - 3, FIELD_W * YD, a * YD + 3), paint(AMB, int(240 * alpha)))
         cv.restore()
 
 
@@ -866,13 +877,15 @@ def seg_at(t):
     return None
 
 
-def scene(tg):
+def _raw(tg):
     s = seg_at(tg)
     blend = None
     marker = 0.0
+    lines = 1.0
+    rel = 0.0
     if tg < INTRO:
         i, prog, done, e = 0, 0.0, False, EV[0]
-        marker = 1.0
+        marker = 0.0
     elif s is None:
         i, prog, done, e = len(EV) - 1, 1.0, True, EV[-1]
     elif s["type"] == "break":
@@ -880,19 +893,24 @@ def scene(tg):
     else:
         i, e, done = s["i"], EV[s["i"]], False
         rel = tg - s["t0"]
-        anim = min(2.3, s["t1"] - s["t0"] - LINEUP)
-        if rel < LINEUP:
+        anim = min(2.3, s["t1"] - s["t0"] - LINEUP - PRESNAP)
+        if rel < LINEUP:                          # walking to the new spot: no lines, no marker yet
             prog = 0.0
-            marker = 1.0
             if i > 0 and EV[i - 1]["off"] == e["off"]:
                 blend = ease(rel / LINEUP)
-        else:
-            prog = min(1.0, (rel - LINEUP) / anim)
-            marker = max(0.0, 1 - (rel - LINEUP) / 0.45)
+            lines = max(0.0, (rel - LINEUP + 0.3) / 0.3)
+            marker = lines
+        elif rel < LINEUP + PRESNAP:              # set: marker and lines on, everyone still
+            prog = 0.0
+            marker = 1.0
+        else:                                      # the play; marker stays until the play is over
+            prog = min(1.0, (rel - LINEUP - PRESNAP) / anim)
+            marker = 1.0 if prog < 1.0 else max(0.0, 1 - (rel - LINEUP - PRESNAP - anim) / 0.35)
     O, D, ball, _ = play_positions(e, prog)
+    ball = snap_ball(ball, max(0.0, (prog - 0.12) / 0.88)) if prog > 0.12 and e["kind"] not in ("punt",) and "field goal" not in e["kind"] else ball
     plist = abs_players(e, O, D)
     ba, bv = to_abs(e, ball[0], ball[1])
-    ball_abs = (ba, bv, ball[2])
+    ball_abs = [ba, bv, ball[2]]
     if blend is not None:
         pe = EV[i - 1]
         O2, D2, b2, _ = play_positions(pe, 1.0)
@@ -902,9 +920,34 @@ def scene(tg):
             if p0:
                 q["a"], q["v"] = lerp(p0["a"], q["a"], blend), lerp(p0["v"], q["v"], blend)
         pa, pv = to_abs(pe, b2[0], b2[1])
-        ball_abs = (lerp(pa, ba, blend), lerp(pv, bv, blend), lerp(b2[2], ball[2], blend))
+        ball_abs = [lerp(pa, ba, blend), lerp(pv, bv, blend), lerp(b2[2], ball[2], blend)]
     a_los, _ = to_abs(e, 0, 26.65)
-    return dict(s=s, i=i, e=e, prog=prog, done=done, plist=plist, ball=ball_abs, a_los=a_los, marker=marker)
+    return dict(s=s, i=i, e=e, prog=prog, done=done, plist=plist, ball=ball_abs, a_los=a_los, marker=marker, lines=lines, rel=rel)
+
+
+def scene(tg):
+    """Positions averaged over a short window in the same segment: removes pops and makes every move glide."""
+    sc = _raw(tg)
+    if sc["s"] is None or sc["s"]["type"] != "play":
+        return sc
+    acc = {q["id"]: [q["a"], q["v"], 1] for q in sc["plist"]}
+    b = list(sc["ball"]); nb = 1
+    for k in (-3, -2, -1, 1, 2, 3):
+        t2 = tg + k * 0.035
+        if not (sc["s"]["t0"] <= t2 < sc["s"]["t1"]):
+            continue
+        r = _raw(t2)
+        for q in r["plist"]:
+            if q["id"] in acc:
+                acc[q["id"]][0] += q["a"]; acc[q["id"]][1] += q["v"]; acc[q["id"]][2] += 1
+        for j in range(3):
+            b[j] += r["ball"][j]
+        nb += 1
+    for q in sc["plist"]:
+        a, v, n = acc[q["id"]]
+        q["a"], q["v"] = a / n, v / n
+    sc["ball"] = [x / nb if j < 2 else x / nb for j, x in enumerate(b)]
+    return sc
 
 
 def raw_cam(sc):
@@ -918,9 +961,9 @@ def raw_cam(sc):
 def cam_at(tg, sc):
     """Camera target averaged over a short window, so it glides instead of snapping (same possession only)."""
     vals = []
-    for k in range(-4, 5):
+    for k in range(-6, 7):
         t2 = tg + k * 0.1
-        s2 = sc if k == 0 else scene(max(0.0, min(TOTAL - 0.01, t2)))
+        s2 = sc if k == 0 else _raw(max(0.0, min(TOTAL - 0.01, t2)))
         if s2["e"]["off"] == sc["e"]["off"]:
             vals.append(raw_cam(s2))
     return sum(vals) / len(vals)
@@ -941,7 +984,7 @@ def frame(tg):
     m = cam_matrix(a_target, e["off"])
     draw_field(cv, m, dd_)
     if not done:
-        draw_lines(cv, m, e, a_los)
+        draw_lines(cv, m, e, a_los, sc["lines"])
         if "field goal" in e["kind"] or (e["res"] == "TD"):
             draw_goalposts(cv, m, e)
         draw_players(cv, m, sc["plist"], sc["ball"])
@@ -959,6 +1002,11 @@ def frame(tg):
     draw_box(cv, AWAY, 28, 196, 440, 720, cum, pp)
     draw_box(cv, HOME, W - 28 - 440, 196, 440, 720, cum, pp)
     draw_scorebug(cv, e, score, clock_txt, q, wp_hist, done, i)
+    if s is not None and s["type"] == "play" and i > 0 and EV[i - 1]["off"] != e["off"] and sc["rel"] < 0.35:
+        cv.drawRect(skia.Rect.MakeWH(W, H), paint(NAVY, int(255 * (1 - sc["rel"] / 0.35))))
+    nxt = seg_at(tg + 0.35)
+    if s is not None and s["type"] == "play" and nxt is not None and nxt is not s and nxt["type"] == "play" and EV[nxt["i"]]["off"] != e["off"]:
+        cv.drawRect(skia.Rect.MakeWH(W, H), paint(NAVY, int(255 * min(1, (tg - (s["t1"] - 0.35)) / 0.35))))
     band = skia.Paint()
     band.setShader(skia.GradientShader.MakeLinear([(0, H - 230), (0, H)], [col(NAVY, 0), col(NAVY, 235)]))
     cv.drawRect(skia.Rect.MakeXYWH(0, H - 230, W, 230), band)
@@ -966,7 +1014,7 @@ def frame(tg):
     if s is not None and s["type"] == "play":
         if show_after:
             draw_playcard(cv, e, describe(e))
-            hold = tg - (s["t0"] + LINEUP + min(2.3, s["t1"] - s["t0"] - LINEUP))
+            hold = tg - (s["t0"] + LINEUP + PRESNAP + min(2.3, s["t1"] - s["t0"] - LINEUP - PRESNAP))
             if e["post"] != e["pre"] and hold < 1.8:
                 a = int(255 * min(1, hold / 0.25, (1.8 - hold) / 0.3))
                 scorer = HOME if e["post"][0] > e["pre"][0] else AWAY
