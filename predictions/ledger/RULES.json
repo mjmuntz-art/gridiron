@@ -1,0 +1,28 @@
+{
+ "frozen_on": "2026-12-09",
+ "stake_units": 1.0,
+ "min_edge": 0.05,
+ "edge_tiers": [
+  0.05,
+  0.1,
+  0.15
+ ],
+ "max_odds": 400,
+ "official_card": "main lines + anytime TD; alt lines are tracked as a shadow card (graded, reported separately)",
+ "markets": [
+  "pass_yds",
+  "pass_att",
+  "cmp",
+  "rush_yds",
+  "rec",
+  "rec_yds",
+  "atd"
+ ],
+ "one_bet_per": "player + stat + side (strongest line)",
+ "price": "median-priced book of those quoting the selection (no line shopping)",
+ "probability": "Gridiron 10,000-sim share past the line, yards calibrated (data/prop_calibration.json)",
+ "void": "player takes no offensive snap (inactive / DNP); active with zero stats is a loss",
+ "graded_on": "official box score (kneels count as QB rushes, spikes as passes)",
+ "early_snapshot": "Tue/Wed after the projections run",
+ "close_snapshot": "game day, about 1 hour before kickoff (Odds API) or V3's frozen near-kickoff lines"
+}
