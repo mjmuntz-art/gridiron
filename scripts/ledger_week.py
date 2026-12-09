@@ -49,6 +49,8 @@ DEFAULT_RULES = {
     "graded_on": "official box score (kneels count as QB rushes, spikes as passes)",
     "early_snapshot": "Tue/Wed after the projections run",
     "close_snapshot": "game day, about 1 hour before kickoff (Odds API) or V3's frozen near-kickoff lines",
+    "thin_data": "picks on thin-data players (gridiron/flags.py: under 4 games, back from a missed game, snap-share swing, "
+                 "new starting QB) go to a 'flagged' card: graded and reported separately, not on the official card",
 }
 
 
@@ -99,6 +101,15 @@ def early(season, week, sims, skip_proj=False, skip_odds=False, alts=False):
     labels = [f"{int(100*a)}-{int(100*b)}%" for a, b in zip(t, t[1:])] + [f"{int(100*t[-1])}%+"]
     picks["tier"] = pd.cut(picks.edge, t + [1.0], labels=labels, right=False).astype(str)
     picks["card"] = np.where(picks.alt.astype(bool) & (picks.stat != "atd"), "shadow", "official")
+    if R.get("thin_data"):                                  # thin-data players: off the official card, tracked as 'flagged'
+        from gridiron.flags import Flags
+        F = Flags(season, week)
+        why = [F.get(r.player_id, r.gteam, r.stat) for r in picks.itertuples()]
+        picks.loc[[bool(w) for w in why] & (picks.card == "official"), "card"] = "flagged"
+        fl = LED / "flags.csv"
+        old_fl = pd.read_csv(fl) if fl.exists() else pd.DataFrame(columns=["pick_id", "thin", "why"])
+        add = pd.DataFrame({"pick_id": picks.pick_id, "thin": [bool(w) for w in why], "why": ["; ".join(w) for w in why]})
+        pd.concat([old_fl[~old_fl.pick_id.isin(add.pick_id)], add]).to_csv(fl, index=False)
     cols = ["pick_id", "season", "week", "frozen_at", "game_id", "player", "player_id", "gteam", "stat", "side", "line",
             "alt", "card", "book", "odds", "stake", "gridiron_median", "gridiron_p", "implied", "edge", "tier", "captured_at"]
     picks = picks[[c for c in cols if c in picks.columns]]
@@ -227,6 +238,7 @@ def summary(season, week=None):
             _record(s, f"  {sd.lower()}")
         if "card" in d:
             _record(d[d.card == "shadow"], "shadow card (alt lines)")
+            _record(d[d.card == "flagged"], "flagged card (thin data, not played)")
         v = (d.result == "void").sum()
         if v:
             print(f"  ({v} void: player did not play)")

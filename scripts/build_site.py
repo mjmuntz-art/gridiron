@@ -488,11 +488,27 @@ def picks_card(C):
                      f'<span class="muted">{STAT_LABEL.get(r.stat, r.stat)} {str(r.side).lower()} {r.line:g}</span>{res}{thin_badge(why)}</span>'
                      f'<span class="ledw" style="font-size:22px">{odds_txt(r.odds)}</span><span class="led" style="font-size:22px">{100 * r.gridiron_p:.0f}%</span>'
                      f'<span class="edgepos">{100 * r.edge:+.1f}%</span></div>')
+    flagged = ""
+    if len(P) and "card" in P:
+        fz = P[(P.season == C.season) & (P.week == C.week) & (P.card == "flagged")].sort_values("edge", ascending=False)
+        if len(fz):
+            fl = {}
+            f = ROOT / "predictions" / "ledger" / "flags.csv"
+            if f.exists():
+                ff = pd.read_csv(f)
+                fl = dict(zip(ff.pick_id, ff.why.fillna("")))
+            items = "".join(f'<div class="trow" style="grid-template-columns:2fr 1fr 1fr"><span style="font-size:13px"><b>{E(str(r.player))}</b> '
+                            f'<span class="muted">{STAT_LABEL.get(r.stat, r.stat)} {str(r.side).lower()} {r.line:g}</span><br>'
+                            f'<span class="thin-why">{E(fl.get(r.pick_id, ""))}</span></span>'
+                            f'<span class="ledw" style="font-size:20px">{odds_txt(r.odds)}</span><span class="muted" style="font-size:14px">{100 * r.edge:+.1f}%</span></div>'
+                            for r in fz.itertuples())
+            flagged = (f'<details class="flagged"><summary><span class="thin">THIN DATA</span> {len(fz)} picks kept off the card '
+                       f'(tracked and graded separately, not played) — tap to see them</summary>{items}</details>')
     if not rows:
         rows = '<div class="trow faint" style="grid-template-columns:1fr;font-size:14px">Picks appear here once the early run freezes them.</div>'
     return f"""<div id="picks" class="card hot" style="display:flex;flex-direction:column;gap:10px"><h2 class="cond" style="font-size:30px">OFFICIAL CARD</h2>
-<p class="muted" style="margin:0;font-size:14px">Frozen before kickoff: the bet, the price, Gridiron's hit chance and the edge (read the chance a notch lower; see the trust meter on any game page). <span class="thin">THIN DATA</span> = little or shaky recent info on that player (few games, back from injury, role change, new QB): the books may know something the stats don't, so trust that edge less. Hover for why.</p>
-<div style="display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:10px;padding-top:6px"><span class="lbl" style="font-size:12px">Bet</span><span class="lbl" style="font-size:12px">Price</span><span class="lbl" style="font-size:12px">Hit</span><span class="lbl" style="font-size:12px">Edge</span></div>{rows}</div>"""
+<p class="muted" style="margin:0;font-size:14px">Frozen before kickoff: the bet, the price, Gridiron's hit chance and the edge (read the chance a notch lower; see the trust meter on any game page). Picks on thin-data players (few games, back from a missed game, role change, new QB) are kept off the card: the books may know something the stats don't.</p>
+<div style="display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:10px;padding-top:6px"><span class="lbl" style="font-size:12px">Bet</span><span class="lbl" style="font-size:12px">Price</span><span class="lbl" style="font-size:12px">Hit</span><span class="lbl" style="font-size:12px">Edge</span></div>{rows}{flagged}</div>"""
 
 
 def record_card(C):
