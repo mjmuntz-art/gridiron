@@ -1,7 +1,8 @@
 """Render a SimCast video (Option D layout) for a median sim game. Set DIR to the game folder."""
 import sys, os, json, math, pickle, subprocess
 import numpy as np
-sys.path.insert(0, "/home/claude/gridiron")
+ROOT_DIR = __import__("pathlib").Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT_DIR))
 import skia
 
 W, H, FPS = 1920, 1080, 30
@@ -10,7 +11,7 @@ BAND = 257                       # top band height
 FY0, FH = BAND, H - BAND         # field area
 ROOT = os.environ.get("DIR", "/home/claude/simcast")
 META = json.load(open(f"{ROOT}/meta.json")) if os.path.exists(f"{ROOT}/meta.json") else {}
-FONTS = "/home/claude/fonts"
+FONTS = str(ROOT_DIR / "simcast" / "fonts")
 
 E = pickle.load(open(os.environ.get("EVENTS", f"{ROOT}/events.pkl"), "rb"))
 LU = json.load(open(f"{ROOT}/lineups.json"))

@@ -26,3 +26,7 @@ results/**/*.jsonl
 results/**/*.log
 results/**/*.pkl
 results/**/*.parquet
+
+# SimCast working folders and rendered videos
+simcast/games/
+simcast/out/

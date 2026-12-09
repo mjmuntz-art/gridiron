@@ -1,7 +1,8 @@
 """Turn the median game's play log into video events with live win % and prop % (sims from each snap)."""
 import sys, pickle, json, numpy as np
 from collections import defaultdict
-sys.path.insert(0, "/home/claude/gridiron")
+ROOT_DIR = __import__("pathlib").Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT_DIR))
 from gridiron.forecast import Context, THETA_SD
 from gridiron.sim import simulate_game
 
@@ -65,20 +66,43 @@ def from_here(state, cum):
     return hw / NS, (hits / NS).tolist()
 
 
+# pass 1: game state before every snap (cheap); pass 2: the sims from each snap, spread over all CPU cores
 cum = defaultdict(lambda: defaultdict(float))
 score = [0, 0]  # home, away
-events = []
+plan = []
 for i, e in enumerate(log):
     q, clk, tm, down, togo, yl, kind, res = e[0], float(e[1]), e[2], int(e[3]), float(e[4]), float(e[5]), e[6], e[7]
     pre_cum = {p: dict(d) for p, d in cum.items()}
-    if kind == "kneel" and i > 0:
-        wp, pp = events[-1]["wp_pre"], events[-1]["pp_pre"]
-    else:
-        st = dict(clock=clk, off=0 if tm == HOME else 1, yl=yl, down=down, togo=togo, pts=tuple(score), first_recv=first_recv)
-        wp, pp = from_here(st, cum)
+    st = dict(clock=clk, off=0 if tm == HOME else 1, yl=yl, down=down, togo=togo, pts=tuple(score), first_recv=first_recv)
+    plan.append((i, e, st, pre_cum, kind == "kneel" and i > 0))
     apply(cum, e)
     post = [int(e[9]), int(e[10])]
     if "field goal" in kind and res == "good":   # sim logs the kick before adding the 3 points
+        post[0 if tm == HOME else 1] += 3
+    score = post
+
+
+def _job(k):
+    i, e, st, pre_cum, skip = plan[k]
+    if skip:
+        return None
+    c = defaultdict(lambda: defaultdict(float))
+    for p, d in pre_cum.items():
+        c[p].update(d)
+    return from_here(st, c)
+
+
+import multiprocessing as mp
+with mp.get_context("fork").Pool(mp.cpu_count()) as pool:
+    res_all = pool.map(_job, range(len(plan)), chunksize=4)
+
+score = [0, 0]
+events = []
+for (i, e, st, pre_cum, skip), r in zip(plan, res_all):
+    q, clk, tm, down, togo, yl, kind, res = e[0], float(e[1]), e[2], int(e[3]), float(e[4]), float(e[5]), e[6], e[7]
+    wp, pp = (events[-1]["wp_pre"], events[-1]["pp_pre"]) if r is None else r
+    post = [int(e[9]), int(e[10])]
+    if "field goal" in kind and res == "good":
         post[0 if tm == HOME else 1] += 3
     ev = dict(i=i, q=int(q), clock=clk, off=tm, down=down, togo=togo, yl=yl, kind=kind, res=res,
               actor=e[8] if isinstance(e[8], str) else None, actor_name=names.get(e[8], "") if isinstance(e[8], str) else "",
@@ -88,7 +112,7 @@ for i, e in enumerate(log):
         events[-1]["wp_post"] = wp; events[-1]["pp_post"] = pp
     events.append(ev)
     score = post
-    print(i, kind, res, round(wp, 3), [round(x, 2) for x in pp], flush=True)
+print("events", len(events), flush=True)
 fin = score
 events[-1]["wp_post"] = 1.0 if fin[0] > fin[1] else 0.0
 events[-1]["pp_post"] = [float(cum[p["pid"]][p["stat"]] > p["line"]) for p in props]

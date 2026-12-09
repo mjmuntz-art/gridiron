@@ -1,0 +1,925 @@
+"""SimCast GameCast renderer: 3D end-zone camera, team-branded scorebug and box scores, every play animated.
+
+    DIR=simcast/games/2026_14_MIN_NE python simcast/gamecast.py still 12.5          # one frame -> DIR/still_12.5.png
+    DIR=... python simcast/gamecast.py part out.mp4 0 60                             # seconds 0-60 of the video
+    DIR=... python simcast/gamecast.py length                                       # total seconds
+
+Needs DIR/events.pkl (build_events.py), DIR/jerseys.json + lineups.json (prep_lineups.py), DIR/meta.json,
+optional DIR/props.json (real sportsbook lines: [{"pid","stat","line","name"}]) and team logos in site/assets/logos.
+The sim decides every result (who, how far, where); formations and routes are drawn to match each result.
+"""
+import json
+import math
+import os
+import pickle
+import subprocess
+import sys
+from pathlib import Path
+
+import numpy as np
+import skia
+
+ROOT_DIR = Path(__file__).resolve().parents[1]
+GDIR = Path(os.environ.get("DIR", "."))
+W, H, FPS = 1920, 1080, 30
+FONT_DIR = ROOT_DIR / "simcast" / "fonts"
+LOGO_DIR = ROOT_DIR / "site" / "assets" / "logos"
+USE_LOGOS = os.environ.get("SIMCAST_LOGOS", "1") != "0"
+
+# ------------------------------------------------------------------ data
+E = pickle.load(open(GDIR / "events.pkl", "rb"))
+JER = json.load(open(GDIR / "jerseys.json"))
+LU = json.load(open(GDIR / "lineups.json"))
+META = json.load(open(GDIR / "meta.json")) if (GDIR / "meta.json").exists() else {}
+PICK = json.load(open(GDIR / "picked.json")) if (GDIR / "picked.json").exists() else {}
+HOME, AWAY = E["home"], E["away"]
+EV = E["events"]
+QB = E["qb"]
+PROPS = json.load(open(GDIR / "props.json")) if (GDIR / "props.json").exists() else [
+    {"pid": p["pid"], "stat": p["stat"], "line": float(p["line"])} for p in E["props"]]
+
+TEAMS = {
+    "ARI": ("Arizona", "Cardinals", "#97233F", "#FFB612", "#5A1426"), "ATL": ("Atlanta", "Falcons", "#A71930", "#D0D3D4", "#5E0E1B"),
+    "BAL": ("Baltimore", "Ravens", "#241773", "#9E7C0C", "#150D45"), "BUF": ("Buffalo", "Bills", "#00338D", "#C60C30", "#001E54"),
+    "CAR": ("Carolina", "Panthers", "#0085CA", "#BFC0BF", "#004E78"), "CHI": ("Chicago", "Bears", "#0B162A", "#C83803", "#05080F"),
+    "CIN": ("Cincinnati", "Bengals", "#FB4F14", "#000000", "#8F2A08"), "CLE": ("Cleveland", "Browns", "#311D00", "#FF3C00", "#1A0F00"),
+    "DAL": ("Dallas", "Cowboys", "#003594", "#869397", "#001E54"), "DEN": ("Denver", "Broncos", "#FB4F14", "#002244", "#8F2A08"),
+    "DET": ("Detroit", "Lions", "#0076B6", "#B0B7BC", "#004166"), "GB": ("Green Bay", "Packers", "#203731", "#FFB612", "#0F1A17"),
+    "HOU": ("Houston", "Texans", "#03202F", "#A71930", "#01111A"), "IND": ("Indianapolis", "Colts", "#002C5F", "#A2AAAD", "#001833"),
+    "JAX": ("Jacksonville", "Jaguars", "#006778", "#D7A22A", "#003A44"), "KC": ("Kansas City", "Chiefs", "#E31837", "#FFB81C", "#80091C"),
+    "LV": ("Las Vegas", "Raiders", "#000000", "#A5ACAF", "#000000"), "LAC": ("Los Angeles", "Chargers", "#0080C6", "#FFC20E", "#004A73"),
+    "LA": ("Los Angeles", "Rams", "#003594", "#FFA300", "#001E54"), "MIA": ("Miami", "Dolphins", "#008E97", "#FC4C02", "#005257"),
+    "MIN": ("Minnesota", "Vikings", "#4F2683", "#FFC62F", "#2A1250"), "NE": ("New England", "Patriots", "#002244", "#C60C30", "#00142B"),
+    "NO": ("New Orleans", "Saints", "#D3BC8D", "#101820", "#6E6248"), "NYG": ("New York", "Giants", "#0B2265", "#A71930", "#06133A"),
+    "NYJ": ("New York", "Jets", "#125740", "#FFFFFF", "#0A3125"), "PHI": ("Philadelphia", "Eagles", "#004C54", "#A5ACAF", "#002A2F"),
+    "PIT": ("Pittsburgh", "Steelers", "#101820", "#FFB612", "#06090C"), "SF": ("San Francisco", "49ers", "#AA0000", "#B3995D", "#5E0000"),
+    "SEA": ("Seattle", "Seahawks", "#002244", "#69BE28", "#00142B"), "TB": ("Tampa Bay", "Buccaneers", "#D50A0A", "#34302B", "#760505"),
+    "TEN": ("Tennessee", "Titans", "#0C2340", "#4B92DB", "#061325"), "WAS": ("Washington", "Commanders", "#5A1414", "#FFB612", "#320B0B"),
+}
+
+
+def col(h, a=255):
+    h = h.lstrip("#")
+    return skia.Color(int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16), a)
+
+
+def lighten(h, k=0.35):
+    h = h.lstrip("#")
+    r, g, b = (int(h[i:i + 2], 16) for i in (0, 2, 4))
+    return "#%02X%02X%02X" % tuple(int(c + (255 - c) * k) for c in (r, g, b))
+
+
+TC = {t: dict(city=v[0], nick=v[1].upper(), p=v[2], s=v[3], d=v[4], lite=lighten(v[2], 0.45) if t != "NE" else "#E0354F") for t, v in TEAMS.items()}
+for t in (HOME, AWAY):          # make sure a dark primary still shows on navy
+    if sum(int(TC[t]["p"].lstrip("#")[i:i + 2], 16) for i in (0, 2, 4)) < 120:
+        TC[t]["lite"] = lighten(TC[t]["s"], 0.1)
+NAVY, PANEL, TILE, LINE, AMB, TXT, SOFT, MUT, GREEN = "#0B1020", "#0E1525", "#0E1525", "#2A3756", "#FFB547", "#ECEFF6", "#C7CFE0", "#9AA6C2", "#7BE495"
+
+# ------------------------------------------------------------------ fonts / images
+def tf(name):
+    p = FONT_DIR / name
+    return skia.Typeface.MakeFromFile(str(p)) if p.exists() else skia.Typeface.MakeDefault()
+
+
+F = {"bc6": tf("barlow-condensed-600.ttf"), "bc7": tf("barlow-condensed-700.ttf"), "bc8": tf("barlow-condensed-800.ttf"),
+     "b5": tf("barlow-500.ttf"), "b6": tf("barlow-600.ttf"), "vt": tf("VT323-Regular.ttf")}
+
+
+def font(k, size):
+    f = skia.Font(F[k], size)
+    f.setEdging(skia.Font.Edging.kAntiAlias)
+    f.setSubpixel(True)
+    return f
+
+
+LOGO = {}
+for t in (HOME, AWAY):
+    p = LOGO_DIR / f"{t}.png"
+    LOGO[t] = skia.Image.open(str(p)) if (USE_LOGOS and p.exists()) else None
+
+
+def paint(c, a=255, stroke=None, aa=True):
+    p = skia.Paint(AntiAlias=aa, Color=col(c, a) if isinstance(c, str) else c)
+    if stroke:
+        p.setStyle(skia.Paint.kStroke_Style)
+        p.setStrokeWidth(stroke)
+        p.setStrokeCap(skia.Paint.kRound_Cap)
+    return p
+
+
+def text(cv, s, x, y, fk, size, c=TXT, align="l", a=255, spacing=0):
+    f = font(fk, size)
+    s = str(s)
+    if spacing:
+        wsum = sum(f.measureText(ch) for ch in s) + spacing * (len(s) - 1)
+        x0 = x if align == "l" else x - wsum if align == "r" else x - wsum / 2
+        p = paint(c, a)
+        for ch in s:
+            cv.drawString(ch, x0, y, f, p)
+            x0 += f.measureText(ch) + spacing
+        return wsum
+    w = f.measureText(s)
+    x0 = x if align == "l" else x - w if align == "r" else x - w / 2
+    cv.drawString(s, x0, y, f, paint(c, a))
+    return w
+
+
+def tw(s, fk, size, spacing=0):
+    f = font(fk, size)
+    return f.measureText(str(s)) + spacing * max(0, len(str(s)) - 1)
+
+
+def rrect(cv, x, y, w, h, r, c, a=255):
+    cv.drawRRect(skia.RRect.MakeRectXY(skia.Rect.MakeXYWH(x, y, w, h), r, r), paint(c, a))
+
+
+def hgrad(cv, x, y, w, h, c0, c1, r=0):
+    p = skia.Paint(AntiAlias=True)
+    p.setShader(skia.GradientShader.MakeLinear([(x, y), (x + w, y)], [col(c0), col(c1)]))
+    if r:
+        cv.drawRRect(skia.RRect.MakeRectXY(skia.Rect.MakeXYWH(x, y, w, h), r, r), p)
+    else:
+        cv.drawRect(skia.Rect.MakeXYWH(x, y, w, h), p)
+
+
+def draw_logo(cv, t, x, y, s, a=255):
+    img = LOGO.get(t)
+    if img is None:
+        cv.drawCircle(x + s / 2, y + s / 2, s / 2 - 3, paint(TC[t]["p"], a))
+        cv.drawCircle(x + s / 2, y + s / 2, s / 2 - 3, paint(TC[t]["s"], a, stroke=3))
+        text(cv, t, x + s / 2, y + s / 2 + s * 0.14, "bc8", s * 0.38, "#FFFFFF", "c", a)
+        return
+    sc = min(s / img.width(), s / img.height())
+    w, h = img.width() * sc, img.height() * sc
+    p = skia.Paint(AntiAlias=True)
+    p.setAlphaf(a / 255)
+    cv.drawImageRect(img, skia.Rect.MakeXYWH(x + (s - w) / 2, y + (s - h) / 2, w, h), skia.SamplingOptions(skia.FilterMode.kLinear), p)
+
+
+def gridiron_mark(cv, x, y, s, a=255):
+    """The Gridiron logo (goalposts over a sim curve), drawn natively."""
+    k = s / 212.0
+    hs = [18, 34, 58, 90, 124, 150, 124, 90, 58, 34, 18]
+    for i, h in enumerate(hs):
+        rrect(cv, x + (58 + i * 17 - 44) * k, y + (232 - h - 46) * k, 13 * k, h * k, 2 * k, AMB, int(a * (0.55 + 0.45 * h / 150)))
+    p = paint(TXT, a, stroke=9 * k)
+    for (x1, y1, x2, y2) in ((150, 252, 150, 214), (84, 214, 216, 214), (84, 214, 84, 58), (216, 214, 216, 58)):
+        cv.drawLine(x + (x1 - 44) * k, y + (y1 - 46) * k, x + (x2 - 44) * k, y + (y2 - 46) * k, p)
+
+
+# ------------------------------------------------------------------ names / text
+def pname(pid):
+    if not isinstance(pid, str):
+        return ""
+    if pid.endswith("_QB2"):
+        return "Backup QB"
+    j = JER.get(pid)
+    return j[1] if j else E["names"].get(pid, pid)
+
+
+def pnum(pid, fallback=""):
+    j = JER.get(pid) if isinstance(pid, str) else None
+    return str(j[0]) if j else fallback
+
+
+def ordinal(n):
+    return {1: "1ST", 2: "2ND", 3: "3RD", 4: "4TH"}.get(int(n), f"{int(n)}TH")
+
+
+def spot(off, yl):
+    opp = HOME if off == AWAY else AWAY
+    yl = int(round(yl))
+    return "50" if yl == 50 else (f"{off} {100 - yl}" if yl > 50 else f"{opp} {yl}")
+
+
+def describe(e):
+    k, r, a, y = e["kind"], e["res"], e["actor"], e["yards"] or 0
+    qb = pname(QB[e["off"]])
+    who = pname(a)
+    yy = int(round(y))
+    if k == "complete":
+        s = f"{qb} pass to {who} for {yy} yards"
+    elif k == "incomplete" and r == "INT":
+        s = f"{qb} pass intercepted" + (f" (intended for {who})" if who and who != qb else "")
+    elif k == "incomplete":
+        s = f"{qb} pass incomplete" + (f", intended for {who}" if who and who != qb else " (thrown away)")
+    elif k == "run":
+        s = f"{who} runs for {yy} yards" if yy >= 0 else f"{who} loses {-yy} yards"
+    elif k == "scramble":
+        s = f"{qb} scrambles for {yy} yards"
+    elif k == "sack":
+        s = f"{qb} sacked for a loss of {abs(yy)}"
+    elif k == "punt":
+        s = "Punt"
+    elif "field goal" in k:
+        d = k.split("-")[0]
+        s = f"{d}-yard field goal is {'GOOD' if r == 'good' else 'NO GOOD'}"
+    elif k == "kneel":
+        s = f"{qb} takes a knee"
+    elif k == "spike":
+        s = f"{qb} spikes the ball"
+    else:
+        s = k
+    if r == "TD":
+        s += " — TOUCHDOWN"
+    elif r in ("FUMBLE", "FUM"):
+        s += " — FUMBLE, lost"
+    elif r == "DOWNS":
+        s += " — turnover on downs"
+    elif r == "SAFETY":
+        s += " — SAFETY"
+    return s
+
+
+# ------------------------------------------------------------------ timeline
+INTRO, OUTRO = 5.0, 9.0
+def play_len(e):
+    k = e["kind"]
+    if k in ("kneel", "spike"):
+        return 1.5
+    base = 2.6 if k in ("complete", "incomplete", "sack", "scramble") else 2.3
+    if k == "punt" or "field goal" in k:
+        base = 2.8
+    if e["res"] == "TD" or e["post"] != e["pre"]:
+        base += 2.0
+    if e["res"] in ("INT", "FUMBLE", "FUM", "DOWNS"):
+        base += 1.0
+    return base
+
+
+SEG = []
+t = INTRO
+for i, e in enumerate(EV):
+    if i and EV[i - 1]["q"] != e["q"]:
+        SEG.append(dict(type="break", t0=t, t1=t + 2.2, q=e["q"], i=i))
+        t += 2.2
+    d = play_len(e)
+    SEG.append(dict(type="play", t0=t, t1=t + d, i=i))
+    t += d
+TOTAL = t + OUTRO
+
+# cumulative stats after each play
+def stats_after(i):
+    return EV[i + 1]["cum_pre"] if i + 1 < len(EV) else E["final_cum"]
+
+
+# drives: index of the first play of each drive
+DRIVE_START = []
+start = 0
+for i, e in enumerate(EV):
+    if i == 0 or e["off"] != EV[i - 1]["off"]:
+        start = i
+    DRIVE_START.append(start)
+
+
+def drive_info(i, done):
+    s = DRIVE_START[i]
+    plays = (i - s) + (1 if done else 0)
+    e0 = EV[s]
+    last = EV[i]
+    gained = (e0["yl"] - (last["yl"] - (last["yards"] or 0 if done else 0)))
+    secs = e0["clock"] - (EV[i + 1]["clock"] if (done and i + 1 < len(EV)) else last["clock"])
+    return plays, int(round(gained)), f"{int(max(0, secs) // 60)}:{int(max(0, secs) % 60):02d}"
+
+
+def game_clock(e):
+    q = int(e["q"])
+    c = float(e["clock"])
+    qs = c - (4 - min(q, 4)) * 900 if q <= 4 else c
+    qs = max(0.0, min(900.0, qs))
+    return f"{int(qs // 60)}:{int(qs % 60):02d}", q
+
+
+# ------------------------------------------------------------------ the 3D field (homography)
+YD = 10.0                         # field units per yard
+FIELD_W = 53.3
+
+def cam_matrix(a_center, off):
+    """Perspective matrix mapping absolute field coords (A*YD, v*YD) to the screen, camera behind the offense."""
+    near, far = 18.0, 46.0
+    d = 1 if off == AWAY else -1          # away drives toward A=100
+    a_near, a_far = a_center - d * near, a_center + d * far
+    if d > 0:                              # order chosen so the picture is never mirrored (text reads correctly)
+        src = [skia.Point(FIELD_W * YD, a_near * YD), skia.Point(0, a_near * YD), skia.Point(0, a_far * YD), skia.Point(FIELD_W * YD, a_far * YD)]
+    else:
+        src = [skia.Point(0, a_near * YD), skia.Point(FIELD_W * YD, a_near * YD), skia.Point(FIELD_W * YD, a_far * YD), skia.Point(0, a_far * YD)]
+    dst = [skia.Point(W / 2 - 860, H + 40), skia.Point(W / 2 + 860, H + 40), skia.Point(W / 2 + 255, 235), skia.Point(W / 2 - 255, 235)]
+    m = skia.Matrix()
+    m.setPolyToPoly(src, dst)
+    return m
+
+
+def draw_field(cv, m, d=1):
+    cv.save()
+    cv.concat(m)
+    L, R = 0, FIELD_W * YD
+    cv.drawRect(skia.Rect.MakeLTRB(-60, -12 * YD, R + 60, 112 * YD), paint("#174527"))
+    cv.drawRect(skia.Rect.MakeLTRB(L, -10 * YD, R, 110 * YD), paint("#1E5631"))
+    for a in range(0, 100, 10):
+        cv.drawRect(skia.Rect.MakeLTRB(L, a * YD, R, (a + 5) * YD), paint("#1B4F2D"))
+    for t, a0 in ((AWAY, -10), (HOME, 100)):
+        cv.drawRect(skia.Rect.MakeLTRB(L, a0 * YD, R, (a0 + 10) * YD), paint(TC[t]["p"]))
+        cv.save()
+        cy = (a0 + 5) * YD
+        cv.translate(R / 2, cy)
+        cv.rotate(180 if d > 0 else 0)            # always readable from the camera
+        text(cv, TC[t]["nick"], 0, 28, "bc8", 74, "#FFFFFF", "c", spacing=16)
+        cv.restore()
+    wl = paint("#FFFFFF", 225, stroke=0.0)
+    for a in range(0, 101, 5):
+        cv.drawRect(skia.Rect.MakeLTRB(L, a * YD - 1.6, R, a * YD + 1.6), paint("#FFFFFF", 235 if a % 10 == 0 else 150))
+    for a in range(1, 100):
+        if a % 5:
+            for v in (1.0, 22.2, 31.1 - 1.0, FIELD_W - 2.0):
+                cv.drawRect(skia.Rect.MakeXYWH(v * YD, a * YD - 0.8, 1.0 * YD, 1.6), paint("#FFFFFF", 150))
+    cv.drawRect(skia.Rect.MakeLTRB(L, -10 * YD, R, 110 * YD), paint("#FFFFFF", 255, stroke=3))
+    for a in range(10, 100, 10):
+        n = str(min(a, 100 - a))
+        for v, rot in ((9.0, -90 if d > 0 else 90), (FIELD_W - 9.0, 90 if d > 0 else -90)):
+            cv.save()
+            cv.translate(v * YD, a * YD)
+            cv.rotate(rot)
+            text(cv, n, 0, 18, "bc7", 54, "#FFFFFF", "c", 190)
+            cv.restore()
+    cv.save()
+    cv.translate(R / 2, 50 * YD)
+    cv.rotate(180 if d > 0 else 0)
+    gridiron_mark(cv, -50, -50, 100, 150)
+    cv.restore()
+    cv.restore()
+
+
+def project(m, a, v):
+    p = m.mapXY(v * YD, a * YD)
+    return p.x(), p.y()
+
+
+def yard_px(m, a, v):
+    x0, y0 = project(m, a, v)
+    x1, y1 = project(m, a, v + 1)
+    return math.hypot(x1 - x0, y1 - y0)
+
+
+# ------------------------------------------------------------------ formations and animation
+def lerp(a, b, t):
+    return a + (b - a) * t
+
+
+def ease(t):
+    t = max(0.0, min(1.0, t))
+    return t * t * (3 - 2 * t)
+
+
+def formation(e):
+    """Offense and defense players in offense-local coords (du forward from the ball, v across), with jersey numbers."""
+    off = e["off"]
+    de = HOME if off == AWAY else AWAY
+    vb = 26.65
+    ol = [x[2] for x in LU.get(off, {}).get("ol", [])] + [None] * 5
+    dl = [x[2] for x in LU.get(de, {}).get("def", [])] + [None] * 11
+    qb = QB[off]
+    O = [dict(id=f"ol{i}", du=-0.6, v=vb + dv, n=ol[i] or "", role="ol") for i, dv in enumerate((-4, -2, 0, 2, 4))]
+    O += [dict(id="te", du=-1.0, v=vb + 6.3, n="", role="te"), dict(id="qb", du=-5.0, v=vb, n=pnum(qb, "QB"), role="qb"),
+          dict(id="rb", du=-5.2, v=vb - 2.2, n="", role="rb"), dict(id="wr1", du=-1.0, v=7.0, n="", role="wr"),
+          dict(id="wr2", du=-1.5, v=vb + 11.5, n="", role="wr"), dict(id="wr3", du=-1.0, v=FIELD_W - 7.0, n="", role="wr")]
+    D = [dict(id=f"dl{i}", du=1.1, v=vb + dv, n=dl[i] or "", role="dl") for i, dv in enumerate((-5.2, -1.8, 1.8, 5.2))]
+    D += [dict(id="lb0", du=5.0, v=vb - 3.5, n=dl[4] or "", role="lb"), dict(id="lb1", du=5.0, v=vb + 3.5, n=dl[5] or "", role="lb"),
+          dict(id="cb0", du=6.5, v=7.0, n=dl[6] or "", role="cb"), dict(id="cb1", du=6.5, v=FIELD_W - 7.0, n=dl[7] or "", role="cb"),
+          dict(id="nb", du=5.5, v=vb + 11.5, n=dl[8] or "", role="cb"), dict(id="s0", du=12.0, v=vb - 9, n=dl[9] or "", role="s"),
+          dict(id="s1", du=13.0, v=vb + 9, n=dl[10] or "", role="s")]
+    # put the real ball-carrier/target into the matching skill slot
+    a = e["actor"]
+    pos = JER.get(a, [None, None, None])[2] if isinstance(a, str) else None
+    slot = None
+    if e["kind"] in ("run",):
+        slot = "rb" if pos not in ("WR",) else "wr2"
+    elif e["kind"] in ("complete", "incomplete"):
+        slot = {"RB": "rb", "TE": "te", "FB": "rb"}.get(pos, "wr1" if (hash(a) % 2) else "wr3")
+    for p in O:
+        if p["id"] == slot:
+            p["n"] = pnum(a, p["n"])
+            p["hi"] = True
+    for k_, p in enumerate(D):
+        if not p["n"]:
+            p["n"] = ["91", "95", "99", "93", "54", "52", "24", "21", "26", "31", "33"][k_]
+    for p in O:
+        if not p["n"]:
+            p["n"] = {"te": "87", "rb": "33", "wr1": "11", "wr2": "15", "wr3": "18"}.get(p["id"], "")
+    return O, D, slot
+
+
+def play_positions(e, t):
+    """Return (offense, defense, ball (du, v, height), ball_visible) at play progress t in [0,1]."""
+    O, D, slot = formation(e)
+    k, r, y = e["kind"], e["res"], float(e["yards"] or 0)
+    vb = 26.65
+    ball = [0.0, vb, 0.0]
+    snap = 0.12
+    tt = max(0.0, (t - snap) / (1 - snap))
+    def mv(p, du, v, a=0.0, b=1.0):
+        s = ease((tt - a) / max(1e-6, b - a))
+        p["du"], p["v"] = lerp(p["du"], du, s), lerp(p["v"], v, s)
+    byid = {p["id"]: p for p in O + D}
+    qb = byid["qb"]
+    if t < snap:
+        return O, D, ball, True
+    for p in O:
+        if p["role"] == "ol":
+            mv(p, p["du"] + (1.2 if k == "run" else -1.2), p["v"], 0, 0.5)
+    for p in D:
+        if p["role"] == "dl":
+            mv(p, p["du"] - (0.5 if k == "run" else 2.5), p["v"], 0, 0.5)
+    end_v = vb
+    if k in ("run", "scramble", "kneel", "spike"):
+        car = qb if k != "run" else byid[slot or "rb"]
+        if k == "run":
+            mv(qb, -5.5, vb + 1.0, 0, 0.25)
+        if k in ("kneel", "spike"):
+            mv(qb, -1.0, vb, 0, 0.3)
+            ball = [qb["du"], qb["v"], 0.6]
+            return O, D, ball, True
+        lane = vb + (3.5 if (int(e["i"]) % 2) else -3.5) + (0 if k == "run" else 4)
+        mid_du = 0.5
+        a1 = 0.25
+        s1, s2 = ease(tt / a1) if tt < a1 else 1, ease((tt - a1) / (1 - a1)) if tt > a1 else 0
+        if tt <= a1:
+            car["du"], car["v"] = lerp(car["du"], mid_du, s1), lerp(car["v"], lane, s1)
+        else:
+            car["du"], car["v"] = lerp(mid_du, y, s2), lerp(lane, lane + (2.5 if y > 8 else 0.8), s2)
+        ball = [car["du"], car["v"], 1.0]
+        for p in D:
+            if p["role"] in ("lb", "s", "nb", "cb"):
+                mv(p, y + 0.6 * (1 if p["du"] > y else -0.2), lerp(p["v"], car["v"], 0.6), 0.2, 1.0)
+        return O, D, ball, True
+    if k == "sack":
+        mv(qb, -7.0, vb, 0, 0.35)
+        if tt > 0.35:
+            s = ease((tt - 0.35) / 0.4)
+            qb["du"] = lerp(-7.0, y, s)
+        rusher = byid["dl1"]
+        mv(rusher, y + 0.4, vb + 0.6, 0.1, 0.75)
+        ball = [qb["du"], qb["v"], 1.0]
+        return O, D, ball, True
+    if k in ("complete", "incomplete"):
+        rec = byid[slot] if slot in byid else byid["wr1"]
+        mv(qb, -7.0, vb, 0, 0.3)
+        catch_du = max(1.0, y * 0.75) if k == "complete" else max(6.0, abs(y) or 12.0)
+        catch_v = lerp(rec["v"], vb + (rec["v"] - vb) * 0.55, 0.5)
+        throw, arrive = 0.38, 0.62
+        s_route = ease(tt / arrive)
+        rec["du"], rec["v"] = lerp(rec["du"], catch_du, s_route), lerp(rec["v"], catch_v, s_route)
+        cover = min((p for p in D if p["role"] in ("cb", "s", "lb")), key=lambda p: abs(p["v"] - rec["v"]) + abs(p["du"] - catch_du))
+        cover["du"], cover["v"] = lerp(cover["du"], catch_du + 1.2, s_route), lerp(cover["v"], catch_v + 1.0, s_route)
+        if tt < throw:
+            ball = [qb["du"], qb["v"], 1.8]
+        elif tt < arrive:
+            s = (tt - throw) / (arrive - throw)
+            dist = math.hypot(catch_du - (-7.0), catch_v - vb)
+            ball = [lerp(-7.0, catch_du, s), lerp(vb, catch_v, s), 1.8 + math.sin(math.pi * s) * max(3.0, dist * 0.22)]
+        else:
+            s = ease((tt - arrive) / (1 - arrive))
+            if k == "complete" and r != "INT":
+                rec["du"] = lerp(catch_du, y, s)
+                rec["v"] = lerp(catch_v, catch_v + (1.5 if y > catch_du + 3 else 0), s)
+                ball = [rec["du"], rec["v"], 1.0]
+                for p in D:
+                    if p["role"] in ("s", "cb", "lb") and p is not cover:
+                        p["du"], p["v"] = lerp(p["du"], y + 1, s * 0.6), lerp(p["v"], rec["v"], s * 0.4)
+                cover["du"] = lerp(cover["du"], y + 0.5, s)
+            elif r == "INT":
+                cover["du"] = lerp(catch_du + 1.2, catch_du - 6, s)
+                ball = [cover["du"], cover["v"], 1.0]
+            else:
+                ball = [lerp(catch_du, catch_du + 3, s), catch_v + 0.8, max(0.0, 1.5 * (1 - s))]
+        return O, D, ball, True
+    if k == "punt":
+        mv(qb, -14.0, vb, 0, 0.2)
+        dist = 42.0
+        if tt < 0.25:
+            ball = [lerp(0, -14, tt / 0.25), vb, 1.0]
+        else:
+            s = (tt - 0.25) / 0.75
+            ball = [lerp(-14, -14 + dist, s), vb, 1.5 + math.sin(math.pi * min(1, s)) * 18]
+        for p in D:
+            mv(p, p["du"] + 25, p["v"], 0.2, 1)
+        return O, D, ball, True
+    if "field goal" in k:
+        mv(qb, -7.0, vb, 0, 0.15)
+        goal = float(e["yl"]) + 10.0
+        if tt < 0.25:
+            ball = [-7.0, vb, 0.3]
+        else:
+            s = (tt - 0.25) / 0.75
+            miss = 0 if r == "good" else 4.5
+            ball = [lerp(-7.0, goal + 2, s), lerp(vb, vb + miss, s), 0.3 + math.sin(math.pi * min(1, s) * 0.8) * 14 + s * 4]
+        return O, D, ball, True
+    return O, D, ball, True
+
+
+def to_abs(e, du, v):
+    """Offense-local (du from the ball, v) -> absolute field A (yards from AWAY goal line), v."""
+    a_ball = (100 - e["yl"]) if e["off"] == AWAY else e["yl"]
+    d = 1 if e["off"] == AWAY else -1
+    vv = v if d > 0 else FIELD_W - v
+    return a_ball + d * du, vv
+
+
+def draw_players(cv, m, e, O, D, ball):
+    pts = []
+    for p, t in [(p, e["off"]) for p in O] + [(p, HOME if e["off"] == AWAY else AWAY) for p in D]:
+        a, v = to_abs(e, p["du"], p["v"])
+        x, y = project(m, a, v)
+        s = yard_px(m, a, v)
+        pts.append((y, x, s, t, p))
+    pts.sort(key=lambda q: q[0])
+    for y, x, s, t, p in pts:
+        r = max(8.0, s * 0.72)
+        cv.drawOval(skia.Rect.MakeXYWH(x - r, y + r * 0.35, 2 * r, r * 0.7), paint("#000000", 80))
+        cv.drawCircle(x, y, r, paint(TC[t]["p"]))
+        cv.drawCircle(x, y, r, paint(AMB if p.get("hi") else TC[t]["s"], 255, stroke=max(2.0, r * 0.16)))
+        if r > 10 and p["n"]:
+            text(cv, p["n"], x, y + r * 0.36, "bc8", r * 1.0, "#FFFFFF", "c")
+    # ball: shadow on the grass, ball lifted by its height
+    a, v = to_abs(e, ball[0], ball[1])
+    x, y = project(m, a, v)
+    s = yard_px(m, a, v)
+    h = ball[2] * s * 0.9
+    cv.drawOval(skia.Rect.MakeXYWH(x - s * 0.5, y - s * 0.12, s, s * 0.24), paint("#000000", 90))
+    bw = max(14.0, s * 0.9)
+    cv.save()
+    cv.translate(x, y - h)
+    cv.rotate(-20)
+    cv.drawOval(skia.Rect.MakeXYWH(-bw / 2, -bw * 0.3, bw, bw * 0.6), paint("#8B4A2B"))
+    cv.drawOval(skia.Rect.MakeXYWH(-bw / 2, -bw * 0.3, bw, bw * 0.6), paint("#FFFFFF", 230, stroke=2))
+    cv.drawLine(-bw * 0.18, 0, bw * 0.18, 0, paint("#FFFFFF", 255, stroke=2))
+    cv.restore()
+
+
+def draw_lines(cv, m, e, a_los):
+    for a, c, wdt in ((a_los, "#4DA3FF", 0.55),):
+        cv.save(); cv.concat(m)
+        cv.drawRect(skia.Rect.MakeLTRB(0, a * YD - wdt * YD / 2, FIELD_W * YD, a * YD + wdt * YD / 2), paint(c, 235))
+        cv.restore()
+    if e["kind"] not in ("punt",) and "field goal" not in e["kind"] and e["togo"] < e["yl"] - 0.5:
+        d = 1 if e["off"] == AWAY else -1
+        a = a_los + d * e["togo"]
+        cv.save(); cv.concat(m)
+        cv.drawRect(skia.Rect.MakeLTRB(0, a * YD - 3, FIELD_W * YD, a * YD + 3), paint(AMB, 240))
+        cv.restore()
+
+
+def draw_goalposts(cv, m, e):
+    d = 1 if e["off"] == AWAY else -1
+    a_end = 110 if d > 0 else -10
+    for v in (FIELD_W / 2 - 3.1, FIELD_W / 2 + 3.1):
+        x, y = project(m, a_end, v)
+        s = yard_px(m, a_end, v)
+        cv.drawLine(x, y - 10 * s * 0.9, x, y - 30 * s * 0.9, paint("#FFE066", 255, stroke=max(3, s * 0.25)))
+    xl, yl_ = project(m, a_end, FIELD_W / 2 - 3.1)
+    xr, yr = project(m, a_end, FIELD_W / 2 + 3.1)
+    s = yard_px(m, a_end, FIELD_W / 2)
+    cv.drawLine(xl, yl_ - 10 * s * 0.9, xr, yr - 10 * s * 0.9, paint("#FFE066", 255, stroke=max(3, s * 0.25)))
+    xc, yc = project(m, a_end, FIELD_W / 2)
+    cv.drawLine(xc, yc, xc, yc - 10 * s * 0.9, paint("#FFE066", 255, stroke=max(3, s * 0.3)))
+
+
+# ------------------------------------------------------------------ overlays
+def team_stats_view(cum, team):
+    rows = {"pass": [], "rush": [], "rec": []}
+    for pid, s in cum.items():
+        info = JER.get(pid)
+        tm = info[3] if info else (team if pid == QB.get(team) or str(pid).startswith(team + "_") else None)
+        if pid == QB.get(team):
+            tm = team
+        if tm != team:
+            continue
+        if s.get("pass_att", 0) > 0:
+            rows["pass"].append((pid, s))
+        if s.get("carries", 0) > 0:
+            rows["rush"].append((pid, s))
+        if s.get("targets", 0) > 0:
+            rows["rec"].append((pid, s))
+    rows["rush"].sort(key=lambda r: -r[1].get("rush_yds", 0))
+    rows["rec"].sort(key=lambda r: -r[1].get("rec_yds", 0))
+    rows["pass"].sort(key=lambda r: -r[1].get("pass_att", 0))
+    return rows
+
+
+def prop_for(pid, kind):
+    for i, p in enumerate(PROPS):
+        if p["pid"] == pid and p["stat"].startswith(kind):
+            return i, p
+    return None, None
+
+
+def draw_box(cv, team, x, y, w, h, cum, pp):
+    c = TC[team]
+    rrect(cv, x, y, w, h, 16, "#0E1525", 238)
+    cv.save()
+    cv.clipRRect(skia.RRect.MakeRectXY(skia.Rect.MakeXYWH(x, y, w, h), 16, 16), doAntiAlias=True)
+    if LOGO.get(team) is not None:
+        draw_logo(cv, team, x + w - 270, y + h - 260, 330, 18)
+    hgrad(cv, x, y, w, 78, c["p"], c["d"])
+    cv.drawRect(skia.Rect.MakeXYWH(x, y + 78, w, 5), paint(c["s"]))
+    draw_logo(cv, team, x + 14, y + 12, 54)
+    text(cv, c["city"].upper(), x + 80, y + 32, "bc6", 15, c["s"], spacing=3)
+    text(cv, c["nick"], x + 80, y + 63, "bc8", 32, "#FFFFFF", spacing=2)
+    text(cv, "BOX SCORE", x + w - 18, y + 50, "bc7", 16, "#FFFFFF", "r", 200, spacing=2)
+    rows = team_stats_view(cum, team)
+    yy = y + 106
+    colx = {"pass": [("C/ATT", 0.47), ("YDS", 0.62), ("TD", 0.74), ("INT", 0.85), ("SCK", 0.96)],
+            "rush": [("CAR", 0.52), ("YDS", 0.68), ("AVG", 0.84), ("TD", 0.96)],
+            "rec": [("REC", 0.52), ("YDS", 0.68), ("TGT", 0.84), ("TD", 0.96)]}
+    limits = {"pass": 2, "rush": 5, "rec": 6}
+    for sec, label, kind in (("pass", "PASSING", "pass"), ("rush", "RUSHING", "rush"), ("rec", "RECEIVING", "rec")):
+        if yy > y + h - 40:
+            break
+        text(cv, label, x + 18, yy, "bc7", 15, c["s"], spacing=1.5)
+        for lab, fx in colx[sec]:
+            text(cv, lab, x + w * fx, yy, "bc7", 14, MUT, "r", spacing=1)
+        cv.drawRect(skia.Rect.MakeXYWH(x + 18, yy + 7, w - 36, 2), paint(c["s"]))
+        yy += 34
+        for pid, s in rows[sec][:limits[sec]]:
+            if yy > y + h - 20:
+                break
+            nm = pname(pid)
+            f = font("b6", 18)
+            while f.measureText(nm) > w * 0.36 and len(nm) > 6:
+                nm = nm[:-2] + "."
+                nm = nm.replace("..", ".")
+            text(cv, nm, x + 18, yy, "b6", 18, TXT)
+            if sec == "pass":
+                vals = [f"{int(s.get('cmp', 0))}/{int(s.get('pass_att', 0))}", int(s.get("pass_yds", 0)), int(s.get("pass_td", 0)), int(s.get("int", 0)), int(s.get("sacks", 0))]
+            elif sec == "rush":
+                car = s.get("carries", 0)
+                vals = [int(car), int(round(s.get("rush_yds", 0))), f"{s.get('rush_yds', 0) / car:.1f}" if car else "-", int(s.get("rush_td", 0))]
+            else:
+                vals = [int(s.get("rec", 0)), int(round(s.get("rec_yds", 0))), int(s.get("targets", 0)), int(s.get("rec_td", 0))]
+            for j, ((lab, fx), v) in enumerate(zip(colx[sec], vals)):
+                text(cv, v, x + w * fx, yy + 1, "vt", 26, AMB if lab == "YDS" else TXT, "r")
+            cv.drawRect(skia.Rect.MakeXYWH(x + 18, yy + 10, w - 36, 1), paint("#FFFFFF", 18))
+            yy += 31
+            pi, prop = prop_for(pid, {"pass": "pass", "rush": "rush", "rec": "rec_yds"}[sec])
+            if prop and yy < y + h - 20:
+                cur = s.get(prop["stat"], 0)
+                hit = cur > prop["line"]
+                chance = pp[pi] if pp and pi is not None and pi < len(pp) else None
+                cc = GREEN if hit else c["s"] if c["s"] not in ("#000000", "#101820", "#34302B") else AMB
+                lab = f"PROP · {prop['stat'].replace('_', ' ').upper().replace('PASS YDS', 'PASS YDS').replace('REC YDS', 'REC YDS')} OVER {prop['line']:g}"
+                text(cv, lab, x + 18, yy - 4, "bc7", 13, MUT, spacing=1)
+                bx = x + 18 + tw(lab, "bc7", 13, 1) + 10
+                bw = x + w - 80 - bx
+                rrect(cv, bx, yy - 13, bw, 7, 4, "#FFFFFF", 30)
+                rrect(cv, bx, yy - 13, bw * min(1.0, cur / prop["line"]), 7, 4, cc)
+                text(cv, "✓ HIT" if hit else (f"{round(chance * 100)}%" if chance is not None else ""), x + w - 18, yy - 2, "vt", 22, cc, "r")
+                yy += 22
+        yy += 14
+    cv.restore()
+
+
+def draw_scorebug(cv, e, score, clock_txt, q, wp_hist, done, i):
+    x0, w = (W - 1320) / 2, 1320
+    y0 = 18
+    hh = 96
+    side_w = (w - 190) / 2
+    for t, x, mirror in ((AWAY, x0, False), (HOME, x0 + side_w + 190, True)):
+        c = TC[t]
+        if mirror:
+            hgrad(cv, x, y0, side_w, hh, c["d"], c["p"])
+        else:
+            hgrad(cv, x, y0, side_w, hh, c["p"], c["d"])
+        cv.drawRect(skia.Rect.MakeXYWH(x, y0 + hh, side_w, 6), paint(c["s"]))
+        lx = x + side_w - 96 if mirror else x
+        cv.drawRect(skia.Rect.MakeXYWH(lx, y0, 96, hh), paint("#FFFFFF", 14))
+        draw_logo(cv, t, lx + 9, y0 + 9, 78)
+        sx = x if mirror else x + side_w - 118
+        cv.drawRect(skia.Rect.MakeXYWH(sx, y0, 118, hh), paint("#000000", 90))
+        text(cv, score[1] if t == AWAY else score[0], sx + 59, y0 + 80, "vt", 96, "#FFFFFF", "c")
+        if mirror:
+            text(cv, c["city"].upper(), x + side_w - 112, y0 + 40, "bc6", 16, c["s"] if c["s"] != "#000000" else "#FFFFFF", "r", spacing=3)
+            text(cv, c["nick"], x + side_w - 112, y0 + 78, "bc8", 38, "#FFFFFF", "r", spacing=2)
+        else:
+            text(cv, c["city"].upper(), x + 112, y0 + 40, "bc6", 16, c["s"] if c["s"] != "#000000" else "#FFFFFF", spacing=3)
+            text(cv, c["nick"], x + 112, y0 + 78, "bc8", 38, "#FFFFFF", spacing=2)
+        if e and e["off"] == t and not done:
+            ax = (x + 118 + 18) if mirror else (x + side_w - 118 - 30)
+            path = skia.Path()
+            if mirror:
+                path.moveTo(ax + 13, y0 + 38); path.lineTo(ax, y0 + 48); path.lineTo(ax + 13, y0 + 58)
+            else:
+                path.moveTo(ax, y0 + 38); path.lineTo(ax + 13, y0 + 48); path.lineTo(ax, y0 + 58)
+            path.close()
+            cv.drawPath(path, paint(c["s"] if c["s"] != "#000000" else "#FFFFFF"))
+    cx = x0 + side_w
+    cv.drawRect(skia.Rect.MakeXYWH(cx, y0, 190, hh + 6), paint(NAVY))
+    qlab = "FINAL" if done else ("OT" if q > 4 else f"{ordinal(q)} QTR")
+    lw = tw(qlab, "bc8", 17, 3) + 20
+    rrect(cv, cx + 95 - lw / 2, y0 + 12, lw, 24, 4, AMB)
+    text(cv, qlab, cx + 95, y0 + 30, "bc8", 17, NAVY, "c", spacing=3)
+    if not done:
+        text(cv, clock_txt, cx + 95, y0 + 84, "vt", 56, AMB, "c")
+    # strip
+    sy = y0 + hh + 6
+    rrect(cv, x0, sy, w, 56, 0, "#0E1525", 245)
+    cv.drawRect(skia.Rect.MakeXYWH(x0 + w / 2, sy + 10, 1, 36), paint(LINE))
+    if e and not done:
+        dd = "1ST & GOAL" if e["togo"] >= e["yl"] - 0.5 and e["yl"] <= 10 else f"{ordinal(e['down'])} & {int(round(e['togo']))}"
+        if e["kind"] in ("punt",) or "field goal" in e["kind"]:
+            dd = f"{ordinal(e['down'])} & {int(round(e['togo']))}"
+        s1 = f"{dd} · {spot(e['off'], e['yl'])}"
+        plays, yds, tm = drive_info(i, False)
+        s2 = f"DRIVE  {plays} PLAYS · {yds} YDS · {tm}"
+        tot = tw(s1, "bc8", 24, 2) + 30 + tw(s2, "bc7", 20, 1)
+        xx = x0 + w / 4 - tot / 2
+        oc = TC[e["off"]]
+        cv.drawCircle(xx - 14, sy + 27, 7, paint(oc["s"] if oc["s"] != "#000000" else "#FFFFFF"))
+        cv.drawCircle(xx - 14, sy + 27, 7, paint(oc["p"], 255, stroke=3))
+        text(cv, s1, xx, sy + 36, "bc8", 24, "#FFFFFF", spacing=2)
+        text(cv, s2, xx + tw(s1, "bc8", 24, 2) + 30, sy + 35, "bc7", 20, SOFT, spacing=1)
+    elif done:
+        text(cv, PICK.get("label", "THE MOST LIKELY GAME OF 10,000 SIMS"), x0 + w / 4, sy + 36, "bc8", 22, "#FFFFFF", "c", spacing=2)
+    # win chance graph, team colors
+    gx, gw, gy, gh = x0 + w / 2 + 150, 330, sy + 8, 40
+    text(cv, "WIN CHANCE", x0 + w / 2 + 24, sy + 34, "bc7", 18, MUT, spacing=2)
+    cv.drawLine(gx, gy + gh / 2, gx + gw, gy + gh / 2, paint(LINE, 255, stroke=1))
+    n = max(2, len(EV))
+    pts = [(gx + gw * k / (n - 1), gy + gh * (1 - v)) for k, v in enumerate(wp_hist)]
+    for (xa, ya), (xb, yb), va, vb in zip(pts, pts[1:], wp_hist, wp_hist[1:]):
+        cv.drawLine(xa, ya, xb, yb, paint(TC[AWAY]["lite"] if (va + vb) / 2 >= 0.5 else TC[HOME]["lite"], 255, stroke=3.5))
+    cur = wp_hist[-1] if wp_hist else 0.5
+    lead = AWAY if cur >= 0.5 else HOME
+    pct = cur if lead == AWAY else 1 - cur
+    lab = f"{lead} {round(pct * 100)}%"
+    lw = tw(lab, "vt", 30) + 20
+    rrect(cv, x0 + w - lw - 14, sy + 11, lw, 34, 6, TC[lead]["p"])
+    text(cv, lab, x0 + w - 14 - lw / 2, sy + 37, "vt", 30, "#FFFFFF", "c")
+
+
+def draw_playcard(cv, e, txt, a=255, big=None):
+    w, h = 1000, 92
+    x, y = (W - w) / 2, H - h - 28
+    rrect(cv, x, y, w, h, 14, "#0E1525", int(240 * a / 255))
+    cv.drawRect(skia.Rect.MakeXYWH(x, y, 10, h), paint(TC[e["off"]]["p"] if TC[e["off"]]["p"] not in ("#000000",) else TC[e["off"]]["s"], a))
+    head = f"{ordinal(e['down'])} & {int(round(e['togo']))} AT {spot(e['off'], e['yl'])}" if e["kind"] not in ("kneel",) else "VICTORY FORMATION"
+    text(cv, ("LAST PLAY · " + head), x + 28, y + 32, "bc7", 16, AMB, a=a, spacing=2)
+    f = font("b6", 26)
+    s = txt
+    while f.measureText(s) > w - 190 and len(s) > 10:
+        s = s[:-2]
+    if s != txt:
+        s = s.rstrip() + "…"
+    text(cv, s, x + 28, y + 70, "b6", 26, TXT, a=a)
+    y_ = e["yards"]
+    if e["kind"] in ("complete", "run", "scramble", "sack") and y_ is not None:
+        cv.drawRect(skia.Rect.MakeXYWH(x + w - 140, y + 16, 1, h - 32), paint(LINE, a))
+        text(cv, f"{int(round(y_)):+d}", x + w - 70, y + 58, "vt", 46, AMB, "c", a)
+        text(cv, "YARDS", x + w - 70, y + 80, "bc6", 13, MUT, "c", a, spacing=1.5)
+
+
+def draw_banner(cv, label, team, a):
+    c = TC[team] if team else None
+    w, h = 900, 150
+    x, y = (W - w) / 2, H / 2 - h / 2 - 20
+    if c:
+        hgrad(cv, x, y, w, h, c["p"], c["d"], 18)
+        cv.drawRect(skia.Rect.MakeXYWH(x, y + h - 8, w, 8), paint(c["s"], a))
+        draw_logo(cv, team, x + 26, y + 25, 100, a)
+    else:
+        rrect(cv, x, y, w, h, 18, NAVY, a)
+    text(cv, label, x + w / 2 + (50 if c else 0), y + 100, "bc8", 84, "#FFFFFF", "c", a, spacing=8)
+
+
+def draw_corners(cv):
+    gridiron_mark(cv, 36, H - 84, 46)
+    text(cv, "GRIDIRON", 92, H - 60, "bc8", 24, TXT, spacing=3)
+    text(cv, "SIMCAST · MOST LIKELY GAME", 92, H - 40, "bc6", 14, AMB, spacing=2)
+    sim = PICK.get("sim")
+    n = E.get("n_sims", 10000)
+    text(cv, f"SIM {sim + 1:,} OF {n:,}" if sim is not None else f"{n:,} SIMS", W - 36, H - 60, "bc7", 18, SOFT, "r", spacing=2)
+    text(cv, META.get("sub", "").upper()[:60], W - 36, H - 40, "bc6", 14, MUT, "r", spacing=2)
+
+
+# ------------------------------------------------------------------ frame composition
+def seg_at(t):
+    for s in SEG:
+        if s["t0"] <= t < s["t1"]:
+            return s
+    return None
+
+
+_cam = {"a": None, "off": None}
+
+
+def frame(tg):
+    surf = skia.Surface(W, H)
+    cv = surf.getCanvas()
+    cv.clear(col(NAVY))
+    bg = skia.Paint()
+    bg.setShader(skia.GradientShader.MakeRadial((W / 2, H * 0.3), H * 0.9, [col("#1B2B4A"), col(NAVY)]))
+    cv.drawRect(skia.Rect.MakeWH(W, H), bg)
+    s = seg_at(tg)
+    if tg < INTRO:
+        i, prog, done = 0, 0.0, False
+        e = EV[0]
+    elif s is None:
+        i, prog, done = len(EV) - 1, 1.0, True
+        e = EV[-1]
+    elif s["type"] == "break":
+        i, prog, done = s["i"], 0.0, False
+        e = EV[i]
+    else:
+        i = s["i"]
+        e = EV[i]
+        anim = min(2.3, s["t1"] - s["t0"])
+        prog = min(1.0, (tg - s["t0"]) / anim)
+        done = False
+    O, D, ball, _ = play_positions(e, prog)
+    a_ball, _v = to_abs(e, ball[0], ball[1])
+    a_los, _ = to_abs(e, 0, 26.65)
+    dd_ = 1 if e["off"] == AWAY else -1
+    a_target = lerp(a_los, a_ball, 0.7) + dd_ * 2
+    if e["kind"] == "punt" or "field goal" in e["kind"]:
+        a_target = lerp(a_los, a_ball, 0.6)
+    m = cam_matrix(a_target, e["off"])
+    draw_field(cv, m, dd_)
+    if not done:
+        draw_lines(cv, m, e, a_los)
+        if "field goal" in e["kind"] or (e["res"] == "TD"):
+            draw_goalposts(cv, m, e)
+        draw_players(cv, m, e, O, D, ball)
+    # stats shown: after the play once the animation ends, else before
+    show_after = (s is not None and s["type"] == "play" and prog >= 1.0) or done
+    cum = stats_after(i) if show_after else e["cum_pre"]
+    score = (e["post"] if show_after else e["pre"])
+    wp_hist = [x["wp_pre"] for x in EV[:i + 1]]
+    pp = e.get("pp_post") if show_after else e.get("pp_pre")
+    if done:
+        wp_hist = [x["wp_pre"] for x in EV] + [EV[-1].get("wp_post", 0.5)]
+        score = E["final"]
+    clock_txt, q = game_clock(e)
+    draw_box(cv, AWAY, 28, 196, 440, 720, cum, pp)
+    draw_box(cv, HOME, W - 28 - 440, 196, 440, 720, cum, pp)
+    draw_scorebug(cv, e, score, clock_txt, q, wp_hist, done, i)
+    band = skia.Paint()
+    band.setShader(skia.GradientShader.MakeLinear([(0, H - 230), (0, H)], [col(NAVY, 0), col(NAVY, 235)]))
+    cv.drawRect(skia.Rect.MakeXYWH(0, H - 230, W, 230), band)
+    draw_corners(cv)
+    if s is not None and s["type"] == "play":
+        if show_after:
+            draw_playcard(cv, e, describe(e))
+            hold = tg - (s["t0"] + min(2.3, s["t1"] - s["t0"]))
+            if e["post"] != e["pre"] and hold < 1.8:
+                a = int(255 * min(1, hold / 0.25, (1.8 - hold) / 0.3))
+                scorer = HOME if e["post"][0] > e["pre"][0] else AWAY
+                diff = sum(e["post"]) - sum(e["pre"])
+                draw_banner(cv, "TOUCHDOWN" if diff >= 6 else "FIELD GOAL" if diff == 3 else "SAFETY", scorer, max(0, a))
+            elif e["res"] in ("INT", "FUMBLE", "FUM") and hold < 1.2:
+                de = HOME if e["off"] == AWAY else AWAY
+                draw_banner(cv, "INTERCEPTION" if e["res"] == "INT" else "FUMBLE", de, int(255 * max(0, min(1, (1.2 - hold) / 0.3))))
+        elif i > 0:
+            draw_playcard(cv, EV[i - 1], describe(EV[i - 1]))
+    elif s is not None and s["type"] == "break":
+        lab = {2: "END OF 1ST", 3: "HALFTIME", 4: "END OF 3RD", 5: "END OF REGULATION"}.get(s["q"], "")
+        draw_banner(cv, lab, None, 255)
+    if tg < INTRO:
+        a = int(255 * min(1, (INTRO - tg) / 0.5))
+        rrect(cv, 0, 0, W, H, 0, NAVY, int(a * 0.82))
+        gridiron_mark(cv, W / 2 - 60, H / 2 - 230, 120, a)
+        text(cv, "GRIDIRON SIMCAST", W / 2, H / 2 - 70, "bc8", 56, TXT, "c", a, spacing=8)
+        text(cv, f"{TC[AWAY]['city'].upper()} {TC[AWAY]['nick']}  AT  {TC[HOME]['city'].upper()} {TC[HOME]['nick']}", W / 2, H / 2 + 10, "bc8", 46, "#FFFFFF", "c", a, spacing=3)
+        text(cv, META.get("sub", "").upper(), W / 2, H / 2 + 60, "bc6", 24, MUT, "c", a, spacing=3)
+        text(cv, "THE MOST LIKELY GAME OUT OF 10,000 SIMULATIONS", W / 2, H / 2 + 120, "bc7", 26, AMB, "c", a, spacing=3)
+    if done:
+        a = int(255 * min(1, (tg - (TOTAL - OUTRO)) / 0.6))
+        hw = TOTAL - OUTRO
+        fs = E["final"]
+        win = HOME if fs[0] > fs[1] else AWAY
+        draw_banner(cv, "FINAL", win, a)
+    return surf
+
+
+def render(path, t0=0.0, t1=None):
+    t1 = TOTAL if t1 is None else min(t1, TOTAL)
+    n0, n1 = int(round(t0 * FPS)), int(round(t1 * FPS))
+    p = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "bgra", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-",
+                          "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(path)],
+                         stdin=subprocess.PIPE)
+    for n in range(n0, n1):
+        surf = frame(n / FPS)
+        p.stdin.write(surf.makeImageSnapshot().tobytes())
+    p.stdin.close()
+    p.wait()
+
+
+if __name__ == "__main__":
+    cmd = sys.argv[1] if len(sys.argv) > 1 else "length"
+    if cmd == "still":
+        for ts in sys.argv[2:]:
+            frame(float(ts)).makeImageSnapshot().save(str(GDIR / f"still_{ts}.png"), skia.kPNG)
+    elif cmd == "part":
+        render(sys.argv[2], float(sys.argv[3]), float(sys.argv[4]))
+    elif cmd == "length":
+        print(round(TOTAL, 1))
+    elif cmd == "segs":
+        for s in SEG[:40]:
+            print(round(s["t0"], 1), s["type"], describe(EV[s["i"]]) if s["type"] == "play" else s.get("q"))

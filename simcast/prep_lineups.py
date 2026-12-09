@@ -1,8 +1,10 @@
 """Starters (OL, defense), kicker, punter and jersey numbers for two teams from the latest roster + snap counts."""
 import sys, json, pandas as pd
+from pathlib import Path
+RAW = Path(__file__).resolve().parents[1] / 'data' / 'raw'
 season, home, away, out = int(sys.argv[1]), sys.argv[2], sys.argv[3], sys.argv[4]
-s = pd.read_parquet(f'/home/claude/gridiron/data/raw/snap_counts_{season}.parquet')
-r = pd.read_parquet(f'/home/claude/gridiron/data/raw/roster_weekly_{season}.parquet'); r = r[r.week == r.week.max()]
+s = pd.read_parquet(RAW / f'snap_counts_{season}.parquet')
+r = pd.read_parquet(RAW / f'roster_weekly_{season}.parquet'); r = r[r.week == r.week.max()]
 L, ids = {}, {}
 for t in (home, away):
     st = s[(s.team == t) & (s.week == s[s.team == t].week.max())]
