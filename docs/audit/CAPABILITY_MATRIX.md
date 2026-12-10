@@ -160,7 +160,7 @@ or individual matchups. Those sit inside the historical plays it samples, as lea
 ## 17. Availability, injuries, fatigue
 | Item | Status | Note |
 |---|---|---|
-| Injury report, practice status, inactives | FV / P | Report + overrides; Questionable play odds by practice status x role (E7); final inactives have no automatic source yet |
+| Injury report, practice status, inactives | FV / P | Report + overrides; Questionable play odds by practice status x role (E7); final inactives from ESPN before each final run (E9, timing check pending) |
 | Own OL injuries | FV | |
 | Position-weighted injury context in the score model | FV | |
 | First game back, snap restrictions | FV | E8 (Dec 9): returners were under-projected; now use pre-absence share |
