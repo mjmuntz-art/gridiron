@@ -95,7 +95,7 @@
     const e = el('scoring');
     if (med) {
       e.innerHTML = `<div class="lbl" style="margin-bottom:12px">Most common final scores</div><div class="bx-cs">` +
-        D.median.common.map(c => `<div class="tile"><div class="ledw" style="font-size:28px">${A} ${c[1]} – ${H} ${c[0]}</div><div class="led" style="font-size:22px;margin-top:6px">${(c[2] * 100).toFixed(1)}%</div></div>`).join('') +
+        D.median.common.map(c => `<div class="tile"><div class="ledw cs-s">${A} ${c[1]} – ${H} ${c[0]}</div><div class="led cs-p">${(c[2] * 100).toFixed(1)}%</div></div>`).join('') +
         `</div><div class="bx-foot">Exact final scores are rare — even the most common one shows up in only about 1 of every 100 sims. Pick a game tab to see scoring plays and play-by-play.</div>`;
       return;
     }

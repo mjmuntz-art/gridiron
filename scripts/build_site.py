@@ -200,10 +200,10 @@ def game_card(C, g, href):
         return (f'<div style="display:flex;align-items:center;gap:12px">{logo(team, 40)}<span class="cond" style="font-size:26px;font-weight:700;letter-spacing:1px">{team}</span>'
                 f'<span class="muted" style="font-size:13px">{win:.0f}%</span></div><span class="led" style="font-size:44px">{pts}</span>')
     return f"""<a class="card gcard" href="{href}">
-<div style="display:flex;justify-content:space-between"><span class="lbl" style="font-size:13px">{E(ct_time(g['kickoff']))}</span><span class="lbl" style="font-size:13px">Total {g['proj_total']} · Vegas {g.get('vegas_total') or '—'}</span></div>
+<div class="ghead"><span class="lbl" style="font-size:13px">{E(ct_time(g['kickoff']))}</span><span class="lbl" style="font-size:13px">Total {g['proj_total']} · Vegas {g.get('vegas_total') or '—'}</span></div>
 <div style="display:grid;grid-template-columns:1fr auto;row-gap:8px;align-items:center">{line(a, g['away_pts'], aw)}{line(h, g['home_pts'], g['home_win_pct'])}</div>
 <div class="bar" style="background:{COLORS.get(h, '#555')}"><span style="width:{aw}%;background:{COLORS.get(a, '#999')}"></span></div>
-<div style="display:flex;justify-content:space-between;align-items:baseline;border-top:1px solid var(--line2);padding-top:10px"><span style="white-space:nowrap"><span class="lbl" style="font-size:12px">Gridiron</span> <span class="led" style="font-size:24px">{gl}</span></span><span style="white-space:nowrap"><span class="lbl" style="font-size:12px">Vegas</span> <span class="ledw" style="font-size:24px">{vl}</span></span></div></a>"""
+<div class="gfoot"><span><span class="lbl" style="font-size:12px">Gridiron</span> <span class="led gnum">{gl}</span></span><span><span class="lbl" style="font-size:12px">Vegas</span> <span class="ledw gnum">{vl}</span></span></div></a>"""
 
 
 # ------------------------------------------------------------------ game page sections
@@ -313,8 +313,8 @@ def prop_board(C, g):
         if pick and m.get(pick.lower()):
             rec = f'<b style="color:var(--text)">{pick.lower()}s {100 * m[pick.lower()]["hit"]:.0f}%</b> ({m[pick.lower()]["n"]})'
         out.append(f"""<tr><td><div style="display:flex;align-items:center;gap:10px">{headshot(C, r['player_id'], nm, r['team'], 34)}<span><b>{E(nm)}</b>{thin_badge(why)}<br><span class="muted" style="font-size:12px">{STAT_LABEL[r['stat']]}</span>{thin_note(why)}</span></div></td>
-<td><span class="led" style="font-size:28px">{r['median']:.0f}</span></td><td><span class="ledw" style="font-size:22px;color:var(--soft)">{rng}</span></td>
-<td>{line_txt}</td><td>{hit_txt}</td><td>{edge_txt}</td><td class="soft" style="font-size:13px">{rec}</td></tr>""")
+<td data-l="Median"><span class="led" style="font-size:28px">{r['median']:.0f}</span></td><td data-l="80% range"><span class="ledw" style="font-size:22px;color:var(--soft)">{rng}</span></td>
+<td data-l="Line">{line_txt}</td><td data-l="Pick" class="pk">{hit_txt}</td><td data-l="Edge">{edge_txt}</td><td data-l="This market" class="soft" style="font-size:13px">{rec}</td></tr>""")
         shown += 1
     snap = next(iter(C.lines.values()), {}).get("snap", "") if C.lines else ""
     return f"""<div class="card" style="display:flex;flex-direction:column;gap:10px"><div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px">
