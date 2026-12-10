@@ -2,7 +2,7 @@
 # Wed early card, Thu/Fri/Sat morning injury reruns, closing runs before each game day, Tue grading.
 # Then saves the results to this repo and publishes the website to GitHub Pages.
 # Manual run: Actions tab -> Gridiron -> Run workflow (pick a job, or "auto").
-name: Gridiron
+name: Gridiron1
 
 on:
   schedule:
