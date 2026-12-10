@@ -212,7 +212,9 @@ def video_block(C, gid):
     if v.get("youtube"):
         inner = f'<iframe src="https://www.youtube-nocookie.com/embed/{E(v["youtube"])}" title="SimCast" allowfullscreen></iframe>'
     elif v.get("mp4"):
-        inner = f'<video src="{{ROOT}}{E(v["mp4"])}" controls preload="metadata"></video>'
+        src = v["mp4"] if str(v["mp4"]).startswith("http") else "{ROOT}" + v["mp4"]
+        inner = (f'<video src="{E(src)}" controls playsinline preload="metadata"></video>'
+                 f'<a class="lbl" style="position:absolute;right:12px;bottom:10px" href="{E(src)}">Open video ↗</a>')
     else:
         inner = '<span class="lbl">SimCast video coming for this game</span>'
     return f'<div class="card video">{inner}</div>'

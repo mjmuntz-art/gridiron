@@ -62,16 +62,54 @@ def run(*args, env=None):
     subprocess.run([sys.executable, *map(str, args)], cwd=ROOT, check=True, env=env)
 
 
+def make_props(season, week, d):
+    """Real sportsbook lines for the video's prop bars: each team's QB passing yards, top two receivers' receiving
+    yards and top rusher's rushing yards, main lines from the week's early snapshot (median-priced book)."""
+    import pickle
+    sys.path.insert(0, str(ROOT))
+    from gridiron import odds
+    snapf = odds.snap_path(season, week, "early")
+    if not Path(snapf).exists():
+        return 0
+    s = pd.read_parquet(snapf)
+    s = s[(~s.alt.astype(bool)) & s.stat.isin(["pass_yds", "rush_yds", "rec_yds"]) & (s.side == "OVER")]
+    G = pickle.load(open(d / "game.pkl", "rb"))
+    TM = pickle.load(open(d / "teams.pkl", "rb"))
+    pl = pd.read_parquet(ROOT / "data" / "raw" / "players.parquet")
+    col = "display_name" if "display_name" in pl.columns else "full_name"
+    full = dict(zip(pl.gsis_id, pl[col]))
+    med = lambda pid, k: float(pd.Series(G["dist"][pid][k]).median()) if pid in G["dist"] else 0.0
+    rows = []
+    for team, T in TM.items():
+        sk = [p for p in dict.fromkeys(list(T._r_ids) + list(T._t_ids)) if p in G["dist"] and G["pos"].get(p) != "QB"]
+        want = [(T.qb, "pass_yds")]
+        want += [(p, "rec_yds") for p in sorted(sk, key=lambda p: -med(p, "rec_yds"))[:6]]
+        want += [(p, "rush_yds") for p in sorted(sk, key=lambda p: -med(p, "rush_yds"))[:3]]
+        for pid, stat in want:
+            nm = odds.norm(full.get(pid, G["names"].get(pid, pid)))
+            x = s[(s.player.map(odds.norm) == nm) & (s.stat == stat)]
+            if x.empty:
+                continue
+            rows.append({"pid": pid, "stat": stat, "line": float(x.line.median()), "name": G["names"].get(pid, pid)})
+    seen, out = set(), []
+    for r in rows:
+        if (r["pid"], r["stat"]) not in seen:
+            seen.add((r["pid"], r["stat"])); out.append(r)
+    (d / "props.json").write_text(json.dumps(out, indent=1))
+    return len(out)
+
+
 def render_parallel(d, out):
-    total = 300.0
+    env = dict(os.environ, DIR=str(d))
+    total = float(subprocess.run([sys.executable, str(SC / "gamecast.py"), "length"], cwd=ROOT, env=env,
+                                 capture_output=True, text=True, check=True).stdout.strip().splitlines()[-1])
     n = max(1, mp.cpu_count())
     cuts = [round(total * k / n, 3) for k in range(n + 1)]
-    env = dict(os.environ, DIR=str(d))
     procs, parts = [], []
     for k in range(n):
         part = d / f"part{k}.mp4"
         parts.append(part)
-        procs.append(subprocess.Popen([sys.executable, str(SC / "render.py"), "part", str(part), str(cuts[k]), str(cuts[k + 1])], cwd=ROOT, env=env))
+        procs.append(subprocess.Popen([sys.executable, str(SC / "gamecast.py"), "part", str(part), str(cuts[k]), str(cuts[k + 1])], cwd=ROOT, env=env))
     for p in procs:
         if p.wait() != 0:
             raise SystemExit("render failed")
@@ -102,6 +140,7 @@ def main():
         run(SC / "build_game.py", N_SIMS, a.season, a.week, r.home_team, r.away_team, d)
         run(SC / "prep_lineups.py", a.season, r.home_team, r.away_team, d)
         (d / "meta.json").write_text(json.dumps(meta(r)))
+        print("real prop lines:", make_props(a.season, a.week, d), flush=True)
         run(SC / "build_events.py", N_SNAP, d)
         out = OUT / f"{gid}.mp4"
         render_parallel(d, out)

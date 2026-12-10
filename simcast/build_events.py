@@ -1,5 +1,6 @@
 """Turn the median game's play log into video events with live win % and prop % (sims from each snap)."""
 import sys, pickle, json, numpy as np
+from pathlib import Path
 from collections import defaultdict
 ROOT_DIR = __import__("pathlib").Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT_DIR))
@@ -26,9 +27,14 @@ top_rec = max(cands, key=lambda p: med(p, "rec_yds"))
 top_rush = max(cands, key=lambda p: med(p, "rush_yds"))
 picks = [(QB[AWAY], "pass_yds"), (top_rec, "rec_yds"), (top_rush, "rush_yds")]
 props = []
-for pid, k in picks:
-    m = med(pid, k)
-    props.append(dict(name=names[pid], pid=pid, stat=k, line=np.floor(m) + 0.5 if m % 1 < 0.5 else np.floor(m) + 0.5))
+_pj = Path(sys.argv[2]) / "props.json" if len(sys.argv) > 2 else None
+if _pj is not None and _pj.exists():            # real sportsbook lines (scripts/simcast_week.py writes them)
+    props = [dict(name=r.get("name", names.get(r["pid"], r["pid"])), pid=r["pid"], stat=r["stat"], line=float(r["line"]))
+             for r in json.load(open(_pj)) if r["pid"] in G["dist"]]
+if not props:
+    for pid, k in picks:
+        m = med(pid, k)
+        props.append(dict(name=names[pid], pid=pid, stat=k, line=np.floor(m) + 0.5 if m % 1 < 0.5 else np.floor(m) + 0.5))
 log = G["log"]
 first_team = log[0][2]
 first_recv = 0 if first_team == HOME else 1
