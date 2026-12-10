@@ -15,3 +15,9 @@ jobs:
         with: {python-version: "3.11"}
       - run: pip install pandas pyarrow
       - run: python scripts/inactives_probe.py ${{ inputs.season }} ${{ inputs.week }}
+      - name: Dry run of the live inactives fetch (nothing is committed)
+        run: |
+          mkdir -p data/raw
+          curl -sL -o data/raw/players.parquet https://github.com/nflverse/nflverse-data/releases/download/players/players.parquet
+          python -m gridiron.inactives ${{ inputs.season }} ${{ inputs.week }}
+          cat data/inactives/log.csv | head -40

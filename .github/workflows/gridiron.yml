@@ -77,7 +77,7 @@ jobs:
           rm -f data/odds_api_key.txt
           git config user.name "gridiron-bot"
           git config user.email "gridiron-bot@users.noreply.github.com"
-          git add -A predictions data/report data/odds data/auto_state.json site
+          git add -A predictions data/report data/odds data/auto_state.json data/inactives site
           git commit -m "auto: ${{ steps.due.outputs.job }} week ${{ steps.due.outputs.week }}" || echo "nothing new"
           git pull --rebase --autostash && git push
 

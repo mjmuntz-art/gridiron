@@ -186,6 +186,10 @@ def run(job, week):
             s.setdefault("daily", {})[datetime.now(CT).strftime("%Y-%m-%d")] = datetime.now(CT).isoformat(timespec="minutes")
     elif job.startswith("final-"):
         slate = job.split("-", 1)[1]
+        try:                                     # E9: game-day inactives (ESPN); never blocks the run
+            sh("-m", "gridiron.inactives", SEASON, week)
+        except Exception as ex:
+            print("inactives fetch failed:", ex)
         sh(L, "final", SEASON, week, "--sims", SIMS, "--slate", slate)
         s.setdefault("final", {})[f"{week}_{slate}"] = datetime.now(CT).isoformat(timespec="minutes")
     elif job == "grade":

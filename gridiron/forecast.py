@@ -40,6 +40,7 @@ USE_SWP = True     # target share when playing (Dec 8: tested vs book-line misse
 SWP_HL, SWP_K = 8.0, 0.5
 USE_SWP_RUSH = True
 USE_SNAP_TREND = True
+USE_INACTIVES = True    # game-day inactives from ESPN (E9): listed players are out
 USE_RETURN_FIX = True   # players back from 2+ missed games: drop the injury-shortened game, no snap-trend penalty (E8)
 USE_Q_PLAY = True       # Questionable players play or sit in each sim (odds by final practice status); own props judged when he plays (E7)
 USE_KICKER = True       # kicker make-rate skill (E5, Dec 9: 19/20 FG and 18/20 XP season-pair tests better)
@@ -442,8 +443,16 @@ class Context:
         ov_out = set(ov.get("out", []))
         ov_ok = set(ov.get("questionable_ok", []))
 
+        if USE_INACTIVES:
+            from .inactives import load as _load_ina
+            ina_ = _load_ina(season, week).get(team, set())
+        else:
+            ina_ = set()
+
         def avail(pid):
             if pid in ov_out or names.get(pid) in ov_out:
+                return 0.0
+            if pid in ina_:
                 return 0.0
             if pid in out:
                 return 0.0
