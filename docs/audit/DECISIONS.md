@@ -24,3 +24,4 @@
 | Dec 9 | E7 Questionable handling kept: play-or-sit by practice status x role; own props conditional on playing | Better on real 2026 lines for the players and their teammates (83% of resamples overall) |
 | Dec 9 | E8 returner fix kept: a player back from 2+ missed games gets his pre-absence share | Better on real 2026 lines (96% of resamples) and lower error on 2025 |
 | Dec 9 | E9 ESPN game-day inactives wired into the final runs (safe if empty); timing to be confirmed from the Thursday log | nflverse's daily refresh is too late; ESPN's game roster flag matched the official lists after the game |
+| Dec 9 | v17 confirmed as the production model; median fix and prop calibration kept as they were | Better on real lines overall and on the 2024 holdout; refits didn't beat the current corrections |

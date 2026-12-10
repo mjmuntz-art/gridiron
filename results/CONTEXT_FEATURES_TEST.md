@@ -469,3 +469,23 @@ A/B, 49 2026 games, real lines (played): returners 0.15988 -> 0.14458 (99%), mai
 1.42 -> 1.13, carries 1.35 -> 1.17, rec yds 1.21 -> 0.99, rush yds 1.31 -> 1.13.
 2025 A/B (54 games, MAE): returners targets 2.24 -> 2.11, carries 0.85 -> 0.75, rec 1.70 -> 1.66, rec yds 24.7 -> 24.4,
 rush yds 3.87 -> 3.49; others within +/-0.7%. Kept.
+
+## Dec 9 (night): v17 full backtest, everything on (results/backtest_v17_fast/score.txt)
+Fast mode (250 sims, 250-game calibration), all of today's kept changes on (E1 depth charts, E5 kicker skill, E7
+Questionable play-or-sit, E8 returners; E9 inactives has no past data). 543 games (2025-26 dev 335, 2024 holdout 208).
+- Dev vs v16 (500 sims): margin 10.296 -> 10.132, win Brier 0.229 -> 0.225, winners 61.7% -> 62.6%, team points 7.428 -> 7.453,
+  total 10.285 -> 10.438.
+- 2024 holdout, same fast settings with today's flags off vs on: margin 9.776 -> 9.632, Brier 0.204 -> 0.200, winners
+  68.8% -> 71.6%, team points 7.168 -> 7.152, total 9.969 -> 9.973. (Against the old 500-sim holdout run the fast run looks
+  worse; that gap is fast-mode noise plus pre-today changes, not today's features.) Player MAE in 2024 within ~1% (slightly
+  worse for RB carries / TE targets; 2024 has no daily depth charts).
+- Real 2026 lines (wks 5-13, played, raw probabilities with the existing median fix), v16 -> v17: all markets Brier
+  0.16358 -> 0.16274 (better in 95% of resamples), main-line side 55.62% -> 56.38%. Receiving yards 0.16290 -> 0.16156 (98%),
+  side 50.6% -> 52.3%; rushing yards 0.15975 -> 0.15828 (89%), side 51.6% -> 52.7%; receptions 0.15838 -> 0.15766 (84%);
+  anytime TD 0.16498 -> 0.16330 (99%). QB passing markets slightly worse (pass yds 0.16835 -> 0.16935, side 51.3% -> 49.7%;
+  attempts and completions flat to slightly worse): to watch.
+- Median corrections refit: raw RB rushing medians now balanced (0.487/0.463 over/under) and RB rec yds / QB rush still lean
+  high, but season fits are unstable. On the real lines the existing corrections beat both none and a 2024-25 refit
+  (QB rush Brier 0.14591 vs 0.15038 none; RB rush 0.16471 vs 0.16534), so data/median_fix.json is unchanged.
+- Over/under calibration: the current yards calibration still beats a refit on both week splits; counts stay uncalibrated.
+  data/prop_calibration.json unchanged.
