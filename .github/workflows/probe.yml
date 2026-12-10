@@ -1,0 +1,17 @@
+name: Probe (manual)
+on:
+  workflow_dispatch:
+    inputs:
+      season: {description: "season", default: "2026"}
+      week: {description: "week", default: "13"}
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.11"}
+      - run: pip install pandas pyarrow
+      - run: python scripts/inactives_probe.py ${{ inputs.season }} ${{ inputs.week }}
