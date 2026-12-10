@@ -8,7 +8,7 @@ repo you use for your other boards), and the link updates every time you rebuild
 
 Your own files (the generator never overwrites them):
     site/assets/logos/<TEAM>.png  (or .svg)   team logos, e.g. MIN.png, NE.png; missing ones show the team code
-    data/simcast.json                          {"2026_14_MIN_NE": {"youtube": "VIDEO_ID"}} or {"mp4": "videos/x.mp4"}
+    data/simcast.json                          {"2026_14_MIN_NE": {"youtube": "VIDEO_ID"}} or {"mp4": "videos/x.mp4", "src": "<simcast-videos raw url>"}
 Player headshots come from the free nflverse player file (links to NFL.com images).
 """
 import argparse
@@ -557,18 +557,19 @@ def index_page(C):
 
 
 def fetch_videos(C):
-    """SimCast videos are too big for git, so they live as GitHub release assets ({"mp4": "videos/x.mp4",
-    "release": "<asset url>"} in data/simcast.json). Copy each into the built site so Pages serves it as video/mp4."""
+    """SimCast videos are too big for main, so they live on the simcast-videos branch ({"mp4": "videos/x.mp4",
+    "src": "<raw url>"} in data/simcast.json). Copy each into the built site so Pages serves it as video/mp4."""
     import urllib.request
     for gid, v in C.simcast.items():
-        if not (v.get("release") and v.get("mp4")) or str(v["mp4"]).startswith("http"):
+        url = v.get("src") or v.get("release")
+        if not (url and v.get("mp4")) or str(v["mp4"]).startswith("http"):
             continue
         dst = SITE / v["mp4"]
         if dst.exists() and dst.stat().st_size > 1_000_000:
             continue
         dst.parent.mkdir(parents=True, exist_ok=True)
         try:
-            with urllib.request.urlopen(v["release"], timeout=300) as r, open(dst, "wb") as f:
+            with urllib.request.urlopen(url, timeout=300) as r, open(dst, "wb") as f:
                 shutil.copyfileobj(r, f)
             print(f"video {gid}: {dst.stat().st_size / 1e6:.0f} MB")
         except Exception as ex:

@@ -1216,7 +1216,9 @@ def draw_box(cv, team, x, y, w, h, cum, pp):
                 bw = x + w - 80 - bx
                 rrect(cv, bx, yy - 13, bw, 7, 4, "#FFFFFF", 30)
                 rrect(cv, bx, yy - 13, bw * min(1.0, cur / prop["line"]), 7, 4, cc)
-                text(cv, "✓ HIT" if hit else (f"{round(chance * 100)}%" if chance is not None else ""), x + w - 18, yy - 2, "vt", 22, cc, "r")
+                miss = not hit and chance is not None and chance <= 0.0
+                text(cv, "✓ HIT" if hit else "MISS" if miss else (f"{round(chance * 100)}%" if chance is not None else ""),
+                     x + w - 18, yy - 2, "vt", 22, MUT if miss else cc, "r")
                 yy += 22
         yy += 14
     cv.restore()
