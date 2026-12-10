@@ -90,6 +90,15 @@ class Defense:
         gids = set(tg.game_id)
         cands = set(p for (g, p) in cred) | {p for g in gids for p in self.snap_by_game.get((g, team), ())}
         cands = {p for p in cands if self.grp.get(p)} - set(out)
+        # only players on the team's active roster now (the latest weekly roster up to this week): drops defenders
+        # who were traded, released or moved to IR since those games (Dec 9: 105 of 2,212 box-score lines were such)
+        cur = None
+        for wk_ in range(week, 0, -1):
+            cur = self.active.get((season, wk_, team))
+            if cur:
+                break
+        if cur:
+            cands &= cur
         rows = {}
         for pid in cands:
             num = {"tk": 0.0, "sk": 0.0, "it": 0.0}

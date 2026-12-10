@@ -181,6 +181,9 @@ def run(job, week):
     L = ROOT / "scripts" / "ledger_week.py"
     if job == "early":
         sh(L, "early", SEASON, week, "--sims", SIMS)
+    elif job == "full":                          # rerun every game (after model / box-score changes)
+        sh(ROOT / "scripts" / "run_week.py", SEASON, week, "--sims", SIMS)
+        sh(ROOT / "scripts" / "build_site.py", SEASON, week)
     elif job in ("daily", "update"):
         sh(ROOT / "scripts" / "run_week.py", SEASON, week, "--sims", SIMS, "--changed")
         sh(ROOT / "scripts" / "build_site.py", SEASON, week)
@@ -200,7 +203,7 @@ def run(job, week):
         sh(ROOT / "scripts" / "build_site.py", SEASON, week)
     else:
         raise SystemExit(f"unknown job {job}")
-    if job in ("early", "daily", "update") or job.startswith("final-"):
+    if job in ("early", "daily", "update", "full") or job.startswith("final-"):
         s["last_update"] = datetime.now(CT).isoformat(timespec="minutes")
         h = news_hash(week)                      # remember the news this run used
         if h:

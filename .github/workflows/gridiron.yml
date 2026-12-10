@@ -13,7 +13,7 @@ on:
         description: "What to run (auto = whatever is due now)"
         type: choice
         default: auto
-        options: [auto, early, daily, update, final-thu, final-fri, final-sat, final-sun, final-mon, grade, site]
+        options: [auto, early, daily, update, full, final-thu, final-fri, final-sat, final-sun, final-mon, grade, site]
       week:
         description: "Week (leave blank for the current week)"
         required: false

@@ -92,6 +92,34 @@ def build(ctx, fc, full_names=None):
     feat = np.column_stack([hp, ap, T["pass_yds"][:, 0], T["pass_yds"][:, 1], T["rush_yds"][:, 0], T["rush_yds"][:, 1]]
                            + [M["pass_yds"][:, j] + M["rush_yds"][:, j] + M["rec_yds"][:, j] for j in key])
     med, sd = np.median(feat, 0), feat.std(0) + 1e-9
+    # Player realism (Dec 9): every regular player (2+ median touches or 10+ pass attempts), on targets, catches,
+    # carries, attempts and yards, so the shown game has no wild line (e.g. 15 targets for a back, 140 yards for a TE3).
+    regs = [col[p] for p in pids if team.get(p) in (H, A) and
+            (np.median(M["targets"][:, col[p]] + M["carries"][:, col[p]]) >= 2 or np.median(M["pass_att"][:, col[p]]) >= 10)]
+    cols, wts = [], []
+    for j in regs:
+        vol = float(np.median(M["targets"][:, j] + M["carries"][:, j] + 0.5 * M["pass_att"][:, j]))
+        for s_ in ("targets", "rec", "carries", "rec_yds", "rush_yds", "pass_att", "pass_yds"):
+            v = M[s_][:, j]
+            if v.std() > 0 and np.median(v) > 0:          # only stats this player normally records
+                cols.append(v)
+                wts.append(vol)
+    P = np.column_stack(cols) if cols else np.zeros((N, 1))
+    W = np.array(wts if wts else [1.0])
+    W = W / W.sum()
+
+    def realism(i_all):
+        # each stat's percentile within its own sim distribution (ties split): 0 = median, 1 = most extreme.
+        # Weighted by the player's usual volume, so the stars' lines must look normal; a deep backup matters little.
+        ext = np.empty_like(P, dtype=float)
+        for c in range(P.shape[1]):
+            v = P[:, c]
+            sv = np.sort(v)
+            lo = np.searchsorted(sv, v, "left")
+            hi = np.searchsorted(sv, v, "right")
+            ext[:, c] = np.abs(2 * (lo + hi) / (2.0 * len(v)) - 1)
+        tail = np.clip(ext - 0.8, 0, None) / 0.2                    # 0 below the 90th pct band, 1 at the extreme
+        return 3.0 * (ext ** 2) @ W + 30.0 * (tail ** 2) @ W
 
     xtra = T["pts"] - 6 * T["td"] - 3 * T["fg_made"]                # points from tries (+ safeties)
     clean = ~((T["td"] - T["two_att"]) > xtra).any(1)               # no sure missed extra point (5% kicks)
@@ -99,20 +127,24 @@ def build(ctx, fc, full_names=None):
     if qb2:                                                         # and both starting QBs play the whole game
         clean &= ~(M["pass_att"][:, qb2] > 0).any(1)
 
+
+    R_ = realism(None)
+
+    def dist():
+        z = (feat - med) / sd
+        z[:, :2] *= 2                                  # the score matters most
+        return (z ** 2).sum(1) / z.shape[1] + R_
+
     def closest(mask):
         if (mask & clean).any():
             mask = mask & clean
-        z = (feat - med) / sd
-        z[:, :2] *= 2                                  # the score matters most
-        d = (z ** 2).sum(1)
+        d = dist()
         d[~mask] = np.inf
         return int(np.argmin(d))
 
     def closest_reg(mask, tries=25):
         """Like closest, but skip overtime games (about 6% of sims) for the 'most likely' pick."""
-        z = (feat - med) / sd
-        z[:, :2] *= 2
-        d = (z ** 2).sum(1)
+        d = dist()
         m = mask & clean if (mask & clean).any() else mask
         d[~m] = np.inf
         for i in np.argsort(d)[:tries]:
