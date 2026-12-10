@@ -30,3 +30,4 @@ results/**/*.parquet
 # SimCast working folders and rendered videos
 simcast/games/
 simcast/out/
+site/videos/

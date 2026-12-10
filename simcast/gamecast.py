@@ -1290,10 +1290,10 @@ def draw_scorebug(cv, e, score, clock_txt, q, wp_hist, done, i):
     n = max(2, len(EV))
     pts = [(gx + gw * k / (n - 1), gy + gh * (1 - v)) for k, v in enumerate(wp_hist)]
     for (xa, ya), (xb, yb), va, vb in zip(pts, pts[1:], wp_hist, wp_hist[1:]):
-        cv.drawLine(xa, ya, xb, yb, paint(TC[AWAY]["lite"] if (va + vb) / 2 >= 0.5 else TC[HOME]["lite"], 255, stroke=3.5))
-    cur = wp_hist[-1] if wp_hist else 0.5
-    lead = AWAY if cur >= 0.5 else HOME
-    pct = cur if lead == AWAY else 1 - cur
+        cv.drawLine(xa, ya, xb, yb, paint(TC[HOME]["lite"] if (va + vb) / 2 >= 0.5 else TC[AWAY]["lite"], 255, stroke=3.5))
+    cur = wp_hist[-1] if wp_hist else 0.5          # wp is the HOME team's win chance (build_events: s[0] is home)
+    lead = HOME if cur >= 0.5 else AWAY
+    pct = cur if lead == HOME else 1 - cur
     lab = f"{lead} {round(pct * 100)}%"
     lw = tw(lab, "vt", 30) + 20
     rrect(cv, x0 + w - lw - 14, sy + 11, lw, 34, 6, TC[lead]["p"])

@@ -556,6 +556,25 @@ def index_page(C):
     return page(f"Gridiron · Week {C.week}", body, "Slate")
 
 
+def fetch_videos(C):
+    """SimCast videos are too big for git, so they live as GitHub release assets ({"mp4": "videos/x.mp4",
+    "release": "<asset url>"} in data/simcast.json). Copy each into the built site so Pages serves it as video/mp4."""
+    import urllib.request
+    for gid, v in C.simcast.items():
+        if not (v.get("release") and v.get("mp4")) or str(v["mp4"]).startswith("http"):
+            continue
+        dst = SITE / v["mp4"]
+        if dst.exists() and dst.stat().st_size > 1_000_000:
+            continue
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        try:
+            with urllib.request.urlopen(v["release"], timeout=300) as r, open(dst, "wb") as f:
+                shutil.copyfileobj(r, f)
+            print(f"video {gid}: {dst.stat().st_size / 1e6:.0f} MB")
+        except Exception as ex:
+            print(f"video {gid}: could not fetch ({ex})")
+
+
 def build(season, week):
     C = Ctx(season, week)
     (SITE / "games").mkdir(parents=True, exist_ok=True)
@@ -566,6 +585,7 @@ def build(season, week):
     (SITE / "index.html").write_text(index_page(C))
     for g in C.slate:
         (SITE / "games" / f"{g['game_id']}.html").write_text(game_page(C, g))
+    fetch_videos(C)
     (SITE / ".nojekyll").write_text("")
     print(f"site built: {SITE / 'index.html'} ({len(C.slate)} game pages)"
           + ("" if C.lines else " · no odds snapshot yet, prop lines show 'no line yet'")

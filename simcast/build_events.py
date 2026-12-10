@@ -106,7 +106,13 @@ score = [0, 0]
 events = []
 for (i, e, st, pre_cum, skip), r in zip(plan, res_all):
     q, clk, tm, down, togo, yl, kind, res = e[0], float(e[1]), e[2], int(e[3]), float(e[4]), float(e[5]), e[6], e[7]
-    wp, pp = (events[-1]["wp_pre"], events[-1]["pp_pre"]) if r is None else r
+    kneeler_leads = (score[0] > score[1]) if tm == HOME else (score[1] > score[0])
+    if r is None and int(q) >= 4 and kneeler_leads:   # victory formation: the leader runs out the clock
+        wp, pp = (1.0 if tm == HOME else 0.0), events[-1]["pp_pre"]
+    elif r is None:
+        wp, pp = events[-1]["wp_pre"], events[-1]["pp_pre"]
+    else:
+        wp, pp = r
     post = [int(e[9]), int(e[10])]
     if "field goal" in kind and res == "good":
         post[0 if tm == HOME else 1] += 3
