@@ -168,6 +168,8 @@ def ensure_data():
     if not (ROOT / "data" / f"simtables_{SEASON}.pkl").exists() or not (RAW / f"pbp_{SEASON - 1}.parquet").exists():
         sh(ROOT / "scripts" / "fetch_data.py")
         sh("-m", "gridiron.sim_data", SEASON)
+    if not (ROOT / "data" / "team_games.parquet").exists():   # the site-only job needs it too (normally built by run_week)
+        sh("-m", "gridiron.prep")
 
 
 def run(job, week):
