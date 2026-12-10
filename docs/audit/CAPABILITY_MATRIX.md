@@ -163,7 +163,7 @@ or individual matchups. Those sit inside the historical plays it samples, as lea
 | Injury report, practice status, inactives | FV / P | Report + overrides; Questionable play odds by practice status x role (E7); final inactives have no automatic source yet |
 | Own OL injuries | FV | |
 | Position-weighted injury context in the score model | FV | |
-| First game back, snap restrictions | N | Testable |
+| First game back, snap restrictions | FV | E8 (Dec 9): returners were under-projected; now use pre-absence share |
 | Short rest / bye | R | Rest added nothing beyond ratings |
 | In-game injuries | P | P_EXIT 6% per player per game |
 | Age curves, rookies | P | Thin-data flags keep shaky players off the card; no age/athletic prior |

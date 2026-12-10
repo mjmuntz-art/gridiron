@@ -454,3 +454,18 @@ A/B (current model, 250 sims, 101 games in 2026 wks 5-13 with a Questionable ski
   all 0.16391 -> 0.16328 (83%), main side 56.03% -> 56.17%. By market: rec yds 0.16639 -> 0.16519 (92%), ATD 0.16073 ->
   0.15956 (88%), rush yds 0.16151 -> 0.16089 (70%), receptions 0.16160 -> 0.16244 (16%).
 Kept (v2).
+
+## Dec 9: E8 first game back (research/e8_return.py, research/e8_return_grade.py, results/e8_return.json)
+Returner: RB/WR/TE who missed his team's last 2+ games (no offensive snaps) after a 30%+ snap role. 165 played games in the
+v16 backtests: actual/projected targets 1.24 (back after 2-3) and 1.57 (4+), carries 1.21 / 1.70; every season over 1.
+Not explained by the Questionable rule alone (unlisted returners 1.15-1.29).
+Diagnosis (40 cases, 2026): projected target share 0.108 / carry share 0.111; his share in the games before the absence
+0.128 / 0.149; actual 0.153 / 0.148. Dropping the smoothing prior (which counts missed games as zeros) moved it most;
+depth chart and snap trend barely mattered.
+Fix v2: returner share = his average share in his last 4 games for this team (this season, then last), skipping the
+injury-shortened game (snaps < 60% of his usual); no snap-trend penalty.
+A/B, 49 2026 games, real lines (played): returners 0.15988 -> 0.14458 (99%), main side 53.2% -> 53.4%; teammates
+0.16288 -> 0.16279 (58%), main side 55.3% -> 55.8%; all 0.16254 -> 0.16070 (96%). Returner actual/projected: targets
+1.42 -> 1.13, carries 1.35 -> 1.17, rec yds 1.21 -> 0.99, rush yds 1.31 -> 1.13.
+2025 A/B (54 games, MAE): returners targets 2.24 -> 2.11, carries 0.85 -> 0.75, rec 1.70 -> 1.66, rec yds 24.7 -> 24.4,
+rush yds 3.87 -> 3.49; others within +/-0.7%. Kept.

@@ -40,6 +40,7 @@ USE_SWP = True     # target share when playing (Dec 8: tested vs book-line misse
 SWP_HL, SWP_K = 8.0, 0.5
 USE_SWP_RUSH = True
 USE_SNAP_TREND = True
+USE_RETURN_FIX = True   # players back from 2+ missed games: drop the injury-shortened game, no snap-trend penalty (E8)
 USE_Q_PLAY = True       # Questionable players play or sit in each sim (odds by final practice status); own props judged when he plays (E7)
 USE_KICKER = True       # kicker make-rate skill (E5, Dec 9: 19/20 FG and 18/20 XP season-pair tests better)
 USE_DEPTH = True        # depth-chart role multipliers on target/carry shares (E1, Dec 9: better vs real 2026 lines out of sample)
@@ -369,6 +370,7 @@ class Context:
         """Carry and target shares from the team's earlier games, availability-filtered."""
         half_life = USAGE_HL if half_life is None else half_life
         self._qplay = {}
+        self._ret_pre = {}
         p = self.pbp(season)
         p = p[(p.posteam == team) & (p.week < week)]
         weeks = sorted(p.week.unique())[-max_games:]
@@ -479,20 +481,51 @@ class Context:
             t_ig = tg.groupby(["game_id", "receiver_player_id"]).size()
             touch = set(zip(runs.game_id, runs.rusher_player_id)) | set(t_ig.index)
             prior = tar / (tar.sum() or 1.0)
+            # E8: a player who missed the team's last 2+ games: his last game before that is often the one he got
+            # hurt in (few snaps, few touches) and would drag his share and his snap trend down. Skip it when his
+            # snap share there was under 60% of his usual, and don't apply the trend to him.
+            order_g = list(gage.sort_values().index)
+            ret_, inj_ = set(), {}
+            if USE_RETURN_FIX:
+                snp_ = getattr(self, "_snp", {})
+                for pid in set(tar.index) | set(car.index):
+                    mine = [g for g in order_g if pid in played.get(g, ()) or (g, pid) in touch]
+                    if not mine or order_g.index(mine[0]) < 2:
+                        continue
+                    ret_.add(pid)
+                    s0 = snp_.get((mine[0], pid))
+                    oth = [snp_[(g, pid)] for g in mine[1:5] if (g, pid) in snp_]
+                    if s0 is not None and oth and s0 < 0.6 * float(np.mean(oth)):
+                        inj_[pid] = mine[0]
             swp = {}
             for pid in tar.index:
                 num = den = 0.0
                 for gid in T_g.index:
+                    if inj_.get(pid) == gid:
+                        continue
                     if pid in played.get(gid, ()) or (gid, pid) in touch:
                         num += gw_[gid] * t_ig.get((gid, pid), 0) / T_g[gid]
                         den += gw_[gid]
                 swp[pid] = (num + SWP_K * prior.get(pid, 0.0)) / (den + SWP_K)
             tar = pd.Series(swp)
+            if USE_RETURN_FIX and ret_:
+                # E8: a returner's target share = his share in the last 4 games he played for this team before the
+                # absence (injury-shortened game skipped), not a mix that counts the missed games as zeros
+                for pid in ret_:
+                    pre = self.pre_absence_share(season, week, team, pid, inj_.get(pid))
+                    if pre is not None and pid in tar.index:
+                        tar[pid] = pre[0]
+                    if pre is not None:
+                        ret_pre = getattr(self, "_ret_pre", {})
+                        ret_pre[pid] = pre
+                        self._ret_pre = ret_pre
             if USE_SNAP_TREND:
                 # role trend: snap share over his last couple of games vs his usual (Dec 8 test on 2024-25:
                 # targets 1.0-1.2% better, carries 1.1-1.3%, about as much as routes-run data would give)
                 gl_ = 0.5 ** (gage / 2.0)
                 def trend(pid):
+                    if pid in ret_:
+                        return 1.0
                     xs = [(gw_[g], gl_[g], self._snp[(g, pid)]) for g in T_g.index.union(runs.game_id.unique()) if (g, pid) in self._snp]
                     if len(xs) < 2:
                         return 1.0
@@ -509,11 +542,18 @@ class Context:
                 for pid in car.index:
                     num = den = 0.0
                     for gid in R_g.index:
+                        if inj_.get(pid) == gid:
+                            continue
                         if pid in played.get(gid, ()) or (gid, pid) in touch:
                             num += gw_.get(gid, 0.0) * c_ig.get((gid, pid), 0) / R_g[gid]
                             den += gw_.get(gid, 0.0)
                     swc[pid] = (num + SWP_K * prior_c.get(pid, 0.0)) / (den + SWP_K)
                 car = pd.Series(swc)
+                if USE_RETURN_FIX:
+                    for pid in ret_:
+                        pre = getattr(self, "_ret_pre", {}).get(pid)
+                        if pre is not None and pid in car.index:
+                            car[pid] = pre[1]
             if USE_SNAP_TREND:
                 car = pd.Series({pid: v * tr_.get(pid, 1.0) for pid, v in car.items()})
         # Quarterbacks by listed position, not "anyone who threw a pass": trick-play passes by
@@ -573,14 +613,40 @@ class Context:
         names.setdefault(qb, qb)
         return rushers, targets, names, pos
 
+    def pre_absence_share(self, season, week, team, pid, skip_game=None, n=4):
+        """(target share, carry share) in his last n games for this team before `week` (this season, then last),
+        skipping `skip_game` (the injury-shortened game). None if he has no such games."""
+        rows = []
+        for y in (season, season - 1):
+            if y < 2016:
+                continue
+            p = self.pbp(y)
+            g = p[(p.posteam == team) & ((p.week < week) if y == season else True)]
+            mine = g[(g.receiver_player_id == pid) | (g.rusher_player_id == pid)].game_id.unique()
+            for gid in sorted(mine, key=lambda x: g[g.game_id == x].week.iloc[0], reverse=True):
+                if gid == skip_game:
+                    continue
+                gg = g[g.game_id == gid]
+                t = gg[gg.receiver_player_id.notna() & (gg.pass_attempt == 1)]
+                c = gg[(gg.play_type == "run") & (gg.qb_scramble == 0)]
+                rows.append(((t.receiver_player_id == pid).sum() / max(len(t), 1), (c.rusher_player_id == pid).sum() / max(len(c), 1)))
+                if len(rows) >= n:
+                    break
+            if len(rows) >= n:
+                break
+        if not rows:
+            return None
+        a = np.array(rows)
+        return float(a[:, 0].mean()), float(a[:, 1].mean())
+
     def recent_off_pct(self, season, week, pid, n_weeks=4):
         """Average offensive snap share over the team's previous n_weeks (0 if he took no snaps)."""
         if not hasattr(self, "_snp"):
-            self._snp = {}
-        if season not in self._snp:
+            self._snpq = {}
+        if season not in self._snpq:
             fp = RAW / f"snap_counts_{season}.parquet"
             if not fp.exists():
-                self._snp[season] = None
+                self._snpq[season] = None
             else:
                 s = pd.read_parquet(fp, columns=["week", "pfr_player_id", "offense_pct", "game_type"])
                 s = s[s.game_type == "REG"]
@@ -588,8 +654,8 @@ class Context:
                     pl = pd.read_parquet(RAW / "players.parquet", columns=["gsis_id", "pfr_id"]).dropna()
                     self._pfr2g = dict(zip(pl.pfr_id, pl.gsis_id))
                 s = s.assign(gsis=s.pfr_player_id.map(self._pfr2g))
-                self._snp[season] = s
-        s = self._snp[season]
+                self._snpq[season] = s
+        s = self._snpq[season]
         if s is None:
             return 0.0
         x = s[(s.gsis == pid) & (s.week < week) & (s.week >= week - n_weeks)]

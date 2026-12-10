@@ -22,3 +22,4 @@
 | Dec 9 | E5 kicker skill kept (USE_KICKER); wind/cold on kicks rejected | 19/20 FG and 18/20 XP season-pair tests better |
 | Dec 9 | E6 travel / time zone / altitude / turf / international rejected | Within noise on the walk-forward score model |
 | Dec 9 | E7 Questionable handling kept: play-or-sit by practice status x role; own props conditional on playing | Better on real 2026 lines for the players and their teammates (83% of resamples overall) |
+| Dec 9 | E8 returner fix kept: a player back from 2+ missed games gets his pre-absence share | Better on real 2026 lines (96% of resamples) and lower error on 2025 |
