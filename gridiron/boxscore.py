@@ -96,7 +96,7 @@ def build(ctx, fc, full_names=None):
     # carries, attempts and yards, so the shown game has no wild line (e.g. 15 targets for a back, 140 yards for a TE3).
     regs = [col[p] for p in pids if team.get(p) in (H, A) and
             (np.median(M["targets"][:, col[p]] + M["carries"][:, col[p]]) >= 2 or np.median(M["pass_att"][:, col[p]]) >= 10)]
-    cols, wts = [], []
+    cols, wts, cinfo = [], [], []
     for j in regs:
         vol = float(np.median(M["targets"][:, j] + M["carries"][:, j] + 0.5 * M["pass_att"][:, j]))
         for s_ in ("targets", "rec", "carries", "rec_yds", "rush_yds", "pass_att", "pass_yds"):
@@ -104,22 +104,26 @@ def build(ctx, fc, full_names=None):
             if v.std() > 0 and np.median(v) > 0:          # only stats this player normally records
                 cols.append(v)
                 wts.append(vol)
+                cinfo.append((pids[j], s_))
     P = np.column_stack(cols) if cols else np.zeros((N, 1))
     W = np.array(wts if wts else [1.0])
     W = W / W.sum()
 
-    def realism(i_all):
+    SV = [np.sort(P[:, c]) for c in range(P.shape[1])]
+
+    def _real(X):
         # each stat's percentile within its own sim distribution (ties split): 0 = median, 1 = most extreme.
         # Weighted by the player's usual volume, so the stars' lines must look normal; a deep backup matters little.
-        ext = np.empty_like(P, dtype=float)
-        for c in range(P.shape[1]):
-            v = P[:, c]
-            sv = np.sort(v)
-            lo = np.searchsorted(sv, v, "left")
-            hi = np.searchsorted(sv, v, "right")
-            ext[:, c] = np.abs(2 * (lo + hi) / (2.0 * len(v)) - 1)
+        ext = np.empty_like(X, dtype=float)
+        for c in range(X.shape[1]):
+            lo = np.searchsorted(SV[c], X[:, c], "left")
+            hi = np.searchsorted(SV[c], X[:, c], "right")
+            ext[:, c] = np.abs(2 * (lo + hi) / (2.0 * N) - 1)
         tail = np.clip(ext - 0.8, 0, None) / 0.2                    # 0 below the 90th pct band, 1 at the extreme
         return 3.0 * (ext ** 2) @ W + 30.0 * (tail ** 2) @ W
+
+    def realism(i_all):
+        return _real(P)
 
     xtra = T["pts"] - 6 * T["td"] - 3 * T["fg_made"]                # points from tries (+ safeties)
     clean = ~((T["td"] - T["two_att"]) > xtra).any(1)               # no sure missed extra point (5% kicks)
@@ -135,22 +139,70 @@ def build(ctx, fc, full_names=None):
         z[:, :2] *= 2                                  # the score matters most
         return (z ** 2).sum(1) / z.shape[1] + R_
 
+    # Big plays (Dec 10): a real game has about one 40+ yard play from scrimmage (2025: 1.1 a game; 36% of games have a
+    # 40+ yard TD). One long gain shouldn't make a player's line count as a wild outlier, so the best candidates are
+    # re-scored with each 40+ yard play capped at 25 yards for the realism check, and a game with about one big play is
+    # preferred over one with none. Only changes which sim is shown; projections and props are untouched.
+    BIG, CAP, BIG_W, TRIES = 40.0, 25.0, 0.35, 60
+    qbs = {H: fc["teams"][H].qb, A: fc["teams"][A].qb}
+    cidx = {}
+    for c, (pid_, st_) in enumerate(cinfo):
+        cidx.setdefault(pid_, {})[st_] = c
+    fidx = {}                                          # feat columns: 2/3 team pass yds, 4/5 team rush yds, 6+ key players
+    for k, j in enumerate(key):
+        fidx[pids[j]] = 6 + k
+
+    def rescore(i, base):
+        """(score, overtime?) for sim i: base distance without the long plays' excess yards, plus a big-play count term."""
+        lg = replay(fc, int(i))[2]
+        x = P[i].copy()
+        f = feat[i].copy()
+        nbig = 0
+        for e in lg:
+            det, actor, yds = str(e[6]), e[8], float(e[11]) if len(e) > 11 else 0.0
+            if det not in ("run", "complete") or yds < BIG:
+                continue
+            nbig += 1
+            cut = yds - CAP
+            tm = 0 if e[2] == H else 1
+            stat = "rush_yds" if det == "run" else "rec_yds"
+            if actor in cidx and stat in cidx[actor]:
+                x[cidx[actor][stat]] -= cut
+            if det == "complete" and qbs[e[2]] in cidx and "pass_yds" in cidx[qbs[e[2]]]:
+                x[cidx[qbs[e[2]]]["pass_yds"]] -= cut
+            f[(2 if det == "complete" else 4) + tm] -= cut
+            if actor in fidx:
+                f[fidx[actor]] -= cut
+            if det == "complete" and qbs[e[2]] in fidx:
+                f[fidx[qbs[e[2]]]] -= cut
+        z = (f - med) / sd
+        z[:2] *= 2
+        sc = (z ** 2).sum() / z.size + _real(x[None, :])[0] + BIG_W * (nbig - 1) ** 2
+        return sc, any(int(e[0]) > 4 for e in lg)
+
+    def _pick(mask, no_ot):
+        d = dist()
+        d[~mask] = np.inf
+        best, best_i = np.inf, int(np.argmin(d))
+        for i in np.argsort(d)[:TRIES]:
+            if not np.isfinite(d[i]):
+                break
+            sc, ot = rescore(i, d[i])
+            if no_ot and ot:
+                continue
+            if sc < best:
+                best, best_i = sc, int(i)
+        return best_i
+
     def closest(mask):
         if (mask & clean).any():
             mask = mask & clean
-        d = dist()
-        d[~mask] = np.inf
-        return int(np.argmin(d))
+        return _pick(mask, False)
 
     def closest_reg(mask, tries=25):
         """Like closest, but skip overtime games (about 6% of sims) for the 'most likely' pick."""
-        d = dist()
         m = mask & clean if (mask & clean).any() else mask
-        d[~m] = np.inf
-        for i in np.argsort(d)[:tries]:
-            if not any(int(e[0]) > 4 for e in replay(fc, int(i))[2]):
-                return int(i)
-        return int(np.argmin(d))
+        return _pick(m, True)
 
     # Most likely: the favourite wins, with its most common winning score; the most typical game with that score
     fav_win = fm > 0
