@@ -21,7 +21,7 @@ def get(url):
         return json.loads(r.read().decode())
 
 
-def main(season, week, n_games=4):
+def main(season, week, n_games=2):
     sb = get(f"https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?seasontype=2&week={week}&dates={season}")
     ev = sb.get("events", [])
     print(f"scoreboard: {len(ev)} events")
@@ -51,8 +51,17 @@ def main(season, week, n_games=4):
             print(f"  {ab}: roster entries {len(ents)}; entry keys {keys}")
             print(f"     flagged inactive/DNP: {len(flagged)}; matching nflverse INA: {len(ids & ina)}; INA on this team not flagged: "
                   f"{len(set(r[(r.status == 'INA') & (r.team == ab)].espn_id.dropna().astype(str)) - ids)}")
-            if flagged:
-                print("     sample:", [(x.get("playerId"), x.get("active"), x.get("didNotPlay"), x.get("displayName")) for x in flagged[:5]])
+            ina_t = set(r[(r.status == "INA") & (r.team == ab)].espn_id.dropna().astype(str))
+            def brief(x):
+                return {k: (v if not isinstance(v, dict) else ("ref" if "$ref" in v else sorted(v.keys())[:4])) for k, v in x.items() if k not in ("athlete", "position")}
+            ins = [x for x in ents if str(x.get("playerId")) in ina_t]
+            outs = [x for x in ents if str(x.get("playerId")) not in ina_t]
+            print("     INA entries:", [brief(x) for x in ins[:3]])
+            print("     others     :", [brief(x) for x in outs[:2]])
+            from collections import Counter
+            for fld in ("valid", "starter", "didNotPlay", "active", "period"):
+                print(f"     {fld}: INA {Counter(str(x.get(fld)) for x in ins)}  others {Counter(str(x.get(fld)) for x in outs)}")
+            print("     has statistics: INA", sum(1 for x in ins if x.get("statistics")), "/", len(ins), " others", sum(1 for x in outs if x.get("statistics")), "/", len(outs))
 
 
 if __name__ == "__main__":
