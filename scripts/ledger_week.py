@@ -33,6 +33,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 LED = ROOT / "predictions" / "ledger"
 PICKS = LED / "picks.csv"
 GAMES = LED / "games.csv"
+SHADOW = LED / "shadow_picks.csv"   # model-version shadow cards: same lines and rules, newer model, never official
 RULES = LED / "RULES.json"
 DEFAULT_RULES = {
     "frozen_on": None,
@@ -105,7 +106,7 @@ def early(season, week, sims, skip_proj=False, skip_odds=False, alts=False):
         from gridiron.flags import Flags
         F = Flags(season, week)
         why = [F.get(r.player_id, r.gteam, r.stat) for r in picks.itertuples()]
-        picks.loc[[bool(w) for w in why] & (picks.card == "official"), "card"] = "flagged"
+        picks.loc[np.array([bool(w) for w in why]) & (picks.card == "official").values, "card"] = "flagged"
         fl = LED / "flags.csv"
         old_fl = pd.read_csv(fl) if fl.exists() else pd.DataFrame(columns=["pick_id", "thin", "why"])
         add = pd.DataFrame({"pick_id": picks.pick_id, "thin": [bool(w) for w in why], "why": ["; ".join(w) for w in why]})
@@ -131,6 +132,111 @@ def early(season, week, sims, skip_proj=False, skip_odds=False, alts=False):
     print(f"ledger: {len(g)} game predictions frozen -> {GAMES}")
     site(season, week)
     print("\nNext: commit predictions/ now (the commit time proves the picks came before kickoff).")
+
+
+def shadow(season, week, version):
+    """Shadow card: the picks the CURRENT model makes against the same early snapshot, under the same rules.
+    Written to shadow_picks.csv only (the official card stays frozen); graded alongside it on Tuesday."""
+    R = rules()
+    from gridiron import odds
+    s = pd.read_parquet(odds.snap_path(season, week, "early"))
+    L = odds.gridiron_lookup(season, week)
+    rows = []
+    for r in s.itertuples():
+        g = L.get(odds.norm(r.player), {}).get(r.stat)
+        if g is None:
+            continue
+        p = odds.prob_side(g, r.stat, r.line, r.side)
+        imp = odds.implied(r.odds)
+        rows.append({**r._asdict(), "game_id": g.get("game_id"), "player_id": g.get("player_id"), "gteam": g.get("team"),
+                     "gridiron_median": g.get("median"), "gridiron_p": round(p, 4), "implied": round(imp, 4), "edge": round(p - imp, 4)})
+    d = pd.DataFrame(rows).drop(columns=["Index"], errors="ignore")
+    k = ["player", "stat", "line", "side"]
+    rank = d.groupby(k).odds.transform(lambda x: x.rank(method="first"))
+    mid = d.groupby(k).odds.transform(lambda x: (len(x) + 1) // 2)
+    d = d.loc[rank == mid]
+    picks = d[(d.edge >= R["min_edge"]) & (d.odds <= R["max_odds"])].sort_values("edge", ascending=False)
+    picks = picks.drop_duplicates(["player", "stat", "side"])
+    picks = picks[picks.stat.isin(R["markets"])].copy()
+    # only games that haven't kicked off yet
+    from gridiron.forecast import Context
+    gm = Context().games.set_index("game_id")
+    picks = picks[[pd.isna(gm.loc[g_, "home_score"]) if g_ in gm.index else False for g_ in picks.game_id]]
+    stamp = datetime.now().isoformat(timespec="minutes")
+    picks["pick_id"] = [f"{season}_{week:02d}|{version}|{p}|{s_}|{sd}|{l}" for p, s_, sd, l in zip(picks.player, picks.stat, picks.side, picks.line)]
+    picks["season"], picks["week"], picks["frozen_at"], picks["stake"], picks["version"] = season, week, stamp, R["stake_units"], version
+    t = R["edge_tiers"]
+    labels = [f"{int(100*a)}-{int(100*b)}%" for a, b in zip(t, t[1:])] + [f"{int(100*t[-1])}%+"]
+    picks["tier"] = pd.cut(picks.edge, t + [1.0], labels=labels, right=False).astype(str)
+    picks["card"] = np.where(picks.alt.astype(bool) & (picks.stat != "atd"), "shadow", "official")
+    if R.get("thin_data"):
+        from gridiron.flags import Flags
+        F = Flags(season, week)
+        why = [F.get(r.player_id, r.gteam, r.stat) for r in picks.itertuples()]
+        picks.loc[np.array([bool(w) for w in why]) & (picks.card == "official").values, "card"] = "flagged"
+    cols = ["pick_id", "version", "season", "week", "frozen_at", "game_id", "player", "player_id", "gteam", "stat", "side", "line",
+            "alt", "card", "book", "odds", "stake", "gridiron_median", "gridiron_p", "implied", "edge", "tier", "captured_at"]
+    picks = picks[[c for c in cols if c in picks.columns]]
+    for c in ("actual", "result", "profit"):
+        picks[c] = np.nan
+    append(SHADOW, picks, "pick_id")
+    off = pd.read_csv(PICKS)
+    off = off[(off.season == season) & (off.week == week)]
+    A = set(zip(off.player, off.stat, off.side, off.line))
+    B = set(zip(picks.player, picks.stat, picks.side, picks.line))
+    print(f"shadow card {version}: {len(picks)} picks ({int((picks.card == 'official').sum())} official-type); "
+          f"same as frozen {len(A & B)}, new {len(B - A)}, frozen picks it drops {len(A - B)} -> {SHADOW}")
+
+
+def _grade_file(path, ctx, season, week, played):
+    from gridiron.backtest import actual_players
+    P = pd.read_csv(path)
+    P["result"] = P["result"].astype(object)
+    n = 0
+    for i, r in P[(P.season == season) & (P.week == week)].iterrows():
+        g = ctx.games[ctx.games.game_id == r.game_id]
+        if g.empty or pd.isna(g.home_score.iloc[0]):
+            continue
+        if r.player_id not in played.get(r.game_id, set()):
+            P.at[i, "result"], P.at[i, "profit"], P.at[i, "actual"] = "void", 0.0, np.nan
+            n += 1
+            continue
+        a = actual_players(ctx, season, r.game_id).get(r.player_id, {})
+        val = (1.0 if a.get("rush_td", 0) + a.get("rec_td", 0) > 0 else 0.0) if r.stat == "atd" else float(a.get(r.stat, 0.0))
+        if r.stat == "atd":
+            win, push = ((val == 1) if r.side == "YES" else (val == 0)), False
+        else:
+            push = val == r.line
+            win = (val > r.line) if r.side == "OVER" else (val < r.line)
+        o = float(r.odds)
+        payout = r.stake * (o / 100 if o > 0 else 100 / -o)
+        P.at[i, "actual"] = val
+        P.at[i, "result"] = "push" if push else ("win" if win else "loss")
+        P.at[i, "profit"] = 0.0 if push else round(payout if win else -r.stake, 3)
+        n += 1
+    P.to_csv(path, index=False)
+    return P[(P.season == season) & (P.week == week)], n
+
+
+def compare_shadow(season, week):
+    """Frozen card vs each shadow version for the week, on the same graded picks rules."""
+    if not SHADOW.exists():
+        return
+    O = pd.read_csv(PICKS); O = O[(O.season == season) & (O.week == week)]
+    S = pd.read_csv(SHADOW); S = S[(S.season == season) & (S.week == week)]
+    def rec(x):
+        x = x[x.result.isin(["win", "loss", "push"])]
+        w, l = int((x.result == "win").sum()), int((x.result == "loss").sum())
+        st = x.stake.sum()
+        return f"{w}-{l}, {x.profit.sum():+.2f}u ({100 * x.profit.sum() / st:+.1f}% ROI)" if st else "no graded picks"
+    print("\nFrozen card vs shadow (same Wednesday lines, same rules):")
+    for lab, x in [("frozen", O)] + [(f"shadow {v}", g) for v, g in S.groupby("version")]:
+        print(f"  {lab:14s} official {rec(x[x.card == 'official'])} | flagged {rec(x[x.card == 'flagged'])}")
+    for v, g in S.groupby("version"):
+        A = set(O.pick_id.str.split("|", n=1).str[1]); g = g.assign(k=g.pick_id.str.split("|", n=2).str[2])
+        only = g[~g.k.isin(A)]
+        drop = O[~O.pick_id.str.split("|", n=1).str[1].isin(set(g.k))]
+        print(f"  {v}: picks only in the shadow {rec(only)} | frozen picks the shadow dropped {rec(drop)}")
 
 
 # ------------------------------------------------------------------ final (game day)
@@ -200,6 +306,10 @@ def grade(season, week, fetch=True):
             G.at[i, "home_score"], G.at[i, "away_score"] = sc.loc[r.game_id, "home_score"], sc.loc[r.game_id, "away_score"]
     G.to_csv(GAMES, index=False)
     print(f"graded {n} picks")
+    if SHADOW.exists():
+        _, ns = _grade_file(SHADOW, ctx, season, week, played)
+        print(f"graded {ns} shadow picks")
+        compare_shadow(season, week)
     summary(season, week)
     site(season, week)
 
@@ -278,6 +388,8 @@ def main():
     g = sp.add_parser("grade"); g.add_argument("season", type=int); g.add_argument("week", type=int)
     g.add_argument("--no-fetch", action="store_true")
     s = sp.add_parser("summary"); s.add_argument("season", type=int); s.add_argument("week", type=int, nargs="?")
+    sh = sp.add_parser("shadow"); sh.add_argument("season", type=int); sh.add_argument("week", type=int)
+    sh.add_argument("--version", required=True, help="label for the model version, e.g. v17")
     a = ap.parse_args()
     if a.cmd == "early":
         early(a.season, a.week, a.sims, a.skip_proj, a.skip_odds, a.alts)
@@ -285,6 +397,8 @@ def main():
         final(a.season, a.week, a.sims, a.v3, a.games, a.skip_odds, a.slate)
     elif a.cmd == "grade":
         grade(a.season, a.week, not a.no_fetch)
+    elif a.cmd == "shadow":
+        shadow(a.season, a.week, a.version)
     else:
         summary(a.season, a.week)
 
