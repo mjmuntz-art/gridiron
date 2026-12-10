@@ -650,7 +650,7 @@ class Context:
 
     def recent_off_pct(self, season, week, pid, n_weeks=4):
         """Average offensive snap share over the team's previous n_weeks (0 if he took no snaps)."""
-        if not hasattr(self, "_snp"):
+        if not hasattr(self, "_snpq"):
             self._snpq = {}
         if season not in self._snpq:
             fp = RAW / f"snap_counts_{season}.parquet"
