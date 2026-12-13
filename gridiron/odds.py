@@ -180,13 +180,17 @@ def player_name(pid, players):
     return base.replace("_", " ").title()
 
 
-def snap_sgo(season, week, label, alts=False, books=DEFAULT_BOOKS, games=None, slate="all", dump=False, pregame_only=False):
+def snap_sgo(season, week, label, alts=False, books=DEFAULT_BOOKS, games=None, slate="all", dump=False, pregame_only=False, kickoff_times=None):
     key = sgo_key()
     wk = week_games(season, week)
     d0 = pd.to_datetime(wk.gameday).min()
     d1 = pd.to_datetime(wk.gameday).max() + pd.Timedelta(days=1)
     params = {"leagueID": "NFL", "oddsAvailable": "true", "startsAfter": d0.strftime("%Y-%m-%dT00:00:00Z"),
               "startsBefore": d1.strftime("%Y-%m-%dT12:00:00Z"), "limit": 10, "bookmakerID": books}
+    wanted = {pd.Timestamp(k).tz_convert("UTC") for k in kickoff_times} if kickoff_times else None
+    if wanted:
+        params["startsAfter"] = (min(wanted) - pd.Timedelta(minutes=1)).strftime("%Y-%m-%dT%H:%M:%SZ")
+        params["startsBefore"] = (max(wanted) + pd.Timedelta(minutes=1)).strftime("%Y-%m-%dT%H:%M:%SZ")
     if alts:
         params["includeAltLines"] = "true"
     events, cursor = [], None
@@ -208,6 +212,8 @@ def snap_sgo(season, week, label, alts=False, books=DEFAULT_BOOKS, games=None, s
             continue
         ts = pd.to_datetime(start, utc=True).tz_convert("US/Eastern")
         if pregame_only and ts <= pd.Timestamp(now):
+            continue
+        if wanted is not None and ts.tz_convert("UTC") not in wanted:
             continue
         if ts.weekday() not in SLATE_DAYS[slate]:
             continue
@@ -264,6 +270,7 @@ def snap_sgo(season, week, label, alts=False, books=DEFAULT_BOOKS, games=None, s
     df = pd.DataFrame(rows)
     SNAP_DIR.mkdir(parents=True, exist_ok=True)
     out = snap_path(season, week, label)
+    fresh = df.copy()
     if pregame_only:
         if df.empty:
             print("No available pregame prices; preserving previous snapshot.", flush=True)
@@ -282,7 +289,7 @@ def snap_sgo(season, week, label, alts=False, books=DEFAULT_BOOKS, games=None, s
     if not len(df):
         print("No player-prop prices parsed. Rerun with --dump and send me the first ~60 lines of "
               f"{SNAP_DIR}/sgo_raw_{season}_wk{week:02d}_{label}.json (it holds no key).")
-    return df
+    return fresh if pregame_only else df
 
 
 def import_csv(path, season, week, label):

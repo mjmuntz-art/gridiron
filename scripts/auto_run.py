@@ -4,21 +4,22 @@
     python scripts/auto_run.py run final-sun 14   # runs one job
     python scripts/auto_run.py run auto           # plan + run whatever is due
 
-Jobs (Central time; the workflow checks every hour at :40):
+Jobs (Central time; the workflow checks every 15 minutes):
     early      Wed from 8 am    full projections, early odds snapshot, early card frozen (skipped if already in the ledger)
-    daily      Thu/Fri/Sat 7-10 am   fresh injuries/rosters -> rerun only games whose lineups changed -> rebuild site
+    daily      Thu/Fri/Sat/Sun 8-10 am   fresh injuries/rosters -> rerun only games whose lineups changed -> rebuild site
     update     any hour 7 am-10 pm, Wed-Mon: injury report, roster moves (signings, releases, trades, IR, call-ups,
                depth chart) or data/overrides.json changed since the last run -> same as daily
                (at most every 2 hours, never inside 95 min of a kickoff, where the closing run takes over)
-    final-xxx  15-85 min before the first kickoff of each game day (thu/fri/sat/sun/mon): closing run + closing odds
+    final-window  20-85 min before each independent kickoff group: closing run + closing odds
     grade      Tue/Wed from 9 am     grade last week's card (skipped if already graded)
     site       just rebuild the website
 """
 import json
 import subprocess
 import sys
+import tempfile
 import urllib.request
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -32,6 +33,8 @@ CT, ET = ZoneInfo("America/Chicago"), ZoneInfo("America/New_York")
 SEASON = 2026
 SIMS = 10000
 DAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
+sys.path.insert(0, str(ROOT))
+from scripts.kickoff_windows import windows, window_id, state_key, due_window, active_group, record_attempt
 
 
 def state():
@@ -42,16 +45,19 @@ def save_state(s):
     STATE.write_text(json.dumps(s, indent=1, sort_keys=True))
 
 
-def schedule():
+def schedule(refresh=False):
     f = RAW / "games.csv"
-    if not f.exists():
+    if refresh or not f.exists():
         RAW.mkdir(parents=True, exist_ok=True)
-        urllib.request.urlretrieve("https://github.com/nflverse/nflverse-data/releases/download/schedules/games.csv", f)
+        tmp = f.with_suffix(".download")
+        with urllib.request.urlopen("https://github.com/nflverse/nflverse-data/releases/download/schedules/games.csv", timeout=45) as response:
+            tmp.write_bytes(response.read())
+        tmp.replace(f)
     g = pd.read_csv(f)
     g = g[(g.season == SEASON) & g.game_type.isin(("REG", "WC", "DIV", "CON", "SB"))].copy()   # regular season + playoffs (weeks 19-22)
-    t = pd.to_datetime(g.gameday + " " + g.gametime.fillna("13:00"))
-    g["kick"] = [x.tz_localize(ET).tz_convert(CT) for x in t]
-    return g
+    t = pd.to_datetime(g.gameday + " " + g.gametime, errors="coerce")
+    g["kick"] = t.dt.tz_localize(ET, ambiguous="NaT", nonexistent="NaT").dt.tz_convert(CT)
+    return g.dropna(subset=["kick"])
 
 
 def news_hash(week):
@@ -110,9 +116,51 @@ def graded(week):
     return w.empty or w.result.notna().all()
 
 
+def pending_game_results(g, week, now):
+    path = LEDGER / "games.csv"
+    if not path.exists():
+        return {}
+    ledger = pd.read_csv(path)
+    ledger = ledger[(ledger.season == SEASON) & (ledger.week == week)]
+    if ledger.empty:
+        return {}
+    # nflverse schedule supplies completed scores, not live play-by-play. A four-hour
+    # buffer avoids treating an ongoing game as complete if the feed changes behavior.
+    actual = g[(g.week == week) & (g.kick + timedelta(hours=4) <= now)
+               & g.home_score.notna() & g.away_score.notna()]
+    known = ledger.set_index("game_id")
+    return {r.game_id: (r.home_score, r.away_score) for r in actual.itertuples()
+            if r.game_id in known.index and (pd.isna(known.loc[r.game_id, "home_score"])
+            or pd.isna(known.loc[r.game_id, "away_score"])
+            or known.loc[r.game_id, "home_score"] != r.home_score
+            or known.loc[r.game_id, "away_score"] != r.away_score)}
+
+
+def grade_games(week):
+    updates = pending_game_results(schedule(refresh=True), week, datetime.now(CT))
+    if updates:
+        path = LEDGER / "games.csv"
+        ledger = pd.read_csv(path)
+        for gid, (home, away) in updates.items():
+            mask = ledger.game_id == gid
+            ledger.loc[mask, ["home_score", "away_score"]] = [home, away]
+        ledger.to_csv(path, index=False)
+        print(f"Updated {len(updates)} completed game scores", flush=True)
+    # Rebuild the currently published forecast week, not a previous week's report.
+    report = ROOT / "data" / "report" / "slate.json"
+    if report.exists():
+        rows = json.loads(report.read_text()).get("rows", [])
+        current = [int(r["game_id"].split("_")[1]) for r in rows
+                   if r.get("game_id", "").startswith(f"{SEASON}_")]
+        if current:
+            sh(ROOT / "scripts" / "build_site.py", SEASON, max(current))
+
+
 def plan(job="auto", week=None, now=None):
     now = now or datetime.now(CT)
-    g = schedule()
+    g = schedule(refresh=True)
+    if g.empty:
+        raise RuntimeError('No scheduled NFL games available')
     last_kick = g.groupby("week").kick.max()
     upcoming = int(min([w for w, k in last_kick.items() if k + timedelta(hours=4) > now], default=int(g.week.max())))
     wk = int(week) if week else upcoming
@@ -125,14 +173,17 @@ def plan(job="auto", week=None, now=None):
         return "none", upcoming
     s = state()
     day, hr = DAYS[now.weekday()], now.hour
-    # 1) closing run before each game day's first kickoff
+    # 1) Each kickoff window has independent completion and retry state.
     gw = g[g.week == upcoming]
-    for d, grp in gw.groupby(gw.kick.dt.date):
-        first = grp.kick.min()
-        mins = (first - now).total_seconds() / 60
-        slate = DAYS[first.weekday()]
-        if 15 <= mins <= 85 and f"{upcoming}_{slate}" not in s.get("final", {}):
-            return f"final-{slate}", upcoming
+    group = due_window(windows(gw.itertuples()), now, SEASON, upcoming, s.get("final_windows", {}))
+    if group:
+        return "final-window-" + window_id(group), upcoming
+    # 1b) Update completed game scores without re-running forecasts or grading live props.
+    for candidate in sorted(set(g.week), reverse=True):
+        if candidate > upcoming or candidate < upcoming - 1:
+            continue
+        if pending_game_results(g, int(candidate), now):
+            return "grade-games", int(candidate)
     # 2) grade last week (Tue/Wed morning)
     if day in ("tue", "wed") and hr >= 9 and upcoming > 1 and in_ledger(upcoming - 1) and not graded(upcoming - 1):
         return "grade", upcoming - 1
@@ -141,7 +192,7 @@ def plan(job="auto", week=None, now=None):
         return "early", upcoming
     # 4) daily injury pass (Thu/Fri/Sat morning, even if nothing changed: rosters and usage refresh too)
     today = now.strftime("%Y-%m-%d")
-    if day in ("thu", "fri", "sat") and 7 <= hr <= 10 and today not in s.get("daily", {}) and in_ledger(upcoming):
+    if day in ("thu", "fri", "sat", "sun") and 8 <= hr <= 10 and today not in s.get("daily", {}) and in_ledger(upcoming):
         return "daily", upcoming
     # 5) any time between the early card and the last kickoff: injuries, roster moves or overrides changed -> rerun
     if in_ledger(upcoming) and 7 <= hr <= 22 and gw.kick.max() > now:
@@ -190,13 +241,40 @@ def run(job, week):
         if job == "daily":
             s.setdefault("daily", {})[datetime.now(CT).strftime("%Y-%m-%d")] = datetime.now(CT).isoformat(timespec="minutes")
     elif job.startswith("final-"):
-        slate = job.split("-", 1)[1]
-        try:                                     # E9: game-day inactives (ESPN); never blocks the run
+        now = datetime.now(CT)
+        gw = schedule(refresh=True)
+        groups = windows(gw[gw.week == week].itertuples())
+        if job.startswith("final-window-"):
+            ident = job.removeprefix("final-window-")
+            selected = active_group(groups, ident, now)
+            target_groups = [g for g in groups if window_id(g) == ident]
+        else:
+            slate = job.split("-", 1)[1]
+            # Manual day jobs target the next eligible window, not the whole day.
+            target_groups = [g for g in groups if any(r.kick > now and DAYS[r.kick.weekday()] == slate for r in g)][:1]
+            selected = [r for g in target_groups for r in g if r.kick > now]
+        if not selected:
+            print("No remaining games in requested window", flush=True)
+            return
+        slate = DAYS[selected[0].kick.weekday()]
+        game_ids = ",".join(r.game_id.split("_", 2)[2] for r in selected)
+        kicks = ",".join(r.kick.astimezone(timezone.utc).isoformat() for r in selected)
+        try:
             sh("-m", "gridiron.inactives", SEASON, week)
         except Exception as ex:
-            print("inactives fetch failed:", ex)
-        sh(L, "final", SEASON, week, "--sims", SIMS, "--slate", slate)
-        s.setdefault("final", {})[f"{week}_{slate}"] = datetime.now(CT).isoformat(timespec="minutes")
+            print("::warning::Inactives fetch failed; continuing with available data")
+        with tempfile.TemporaryDirectory() as td:
+            status_path = Path(td) / "final.json"
+            sh(L, "final", SEASON, week, "--sims", SIMS, "--slate", slate,
+               "--games", game_ids, "--kickoffs", kicks, "--status-file", status_path)
+            result = json.loads(status_path.read_text())
+        for group in target_groups:
+            record_attempt(s.setdefault("final_windows", {}), state_key(SEASON, week, group),
+                           datetime.now(CT), result["odds_ok"])
+        if not result["odds_ok"]:
+            print("::warning::Closing odds incomplete; eligible window can retry once")
+    elif job == "grade-games":
+        grade_games(week)
     elif job == "grade":
         sh(L, "grade", SEASON, week)
     elif job == "site":

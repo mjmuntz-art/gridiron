@@ -538,6 +538,26 @@ def record_card(C):
                       (f"{100 * (clv > 0).mean():.0f}%" if len(clv) else "—", "Beat the close", "share of picks")]
     if not tiles:
         tiles = [("—", "Official card", "first graded week pending"), ("—", "ROI", ""), ("—", "CLV pts", "price vs close"), ("—", "Beat the close", "")]
+    G = C.games_led
+    if len(G):
+        g = G[(G.season == C.season) & G.home_score.notna() & G.away_score.notna()].copy()
+        if len(g):
+            margin = g.home_score - g.away_score
+            total = g.home_score + g.away_score
+            def record(pred, actual, line):
+                ok = pred.notna() & actual.notna() & line.notna()
+                p, a = pred[ok] - line[ok], actual[ok] - line[ok]
+                # A zero projected edge is no selection; an actual tie to the line is a push.
+                active = p.abs() > 1e-9
+                p, a = p[active], a[active]
+                pushes = int((a.abs() <= 1e-9).sum())
+                wins = int(((p * a) > 0).sum())
+                losses = len(a) - pushes - wins
+                return f"{wins}-{losses}" + (f"-{pushes}" if pushes else "")
+            zero = pd.Series(0.0, index=g.index)
+            tiles += [(record(g.proj_margin, margin, zero), "Game winners", "frozen early forecasts"),
+                      (record(g.proj_margin, margin, g.vegas_spread_home), "Against spread", "frozen early lines"),
+                      (record(g.proj_total, total, g.vegas_total), "Game totals", "frozen early lines")]
     t = "".join(f'<div class="tile"><div class="led" style="font-size:46px">{v}</div><div class="lbl" style="font-size:13px">{k}</div><div class="muted" style="font-size:12px">{s}</div></div>' for v, k, s in tiles)
     return f'<div id="record" class="card hot" style="display:flex;flex-direction:column;gap:14px"><h2 class="cond" style="font-size:30px">SEASON RECORD</h2><div class="g2">{t}</div></div>'
 

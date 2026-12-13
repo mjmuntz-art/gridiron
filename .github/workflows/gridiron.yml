@@ -1,4 +1,4 @@
-# Gridiron on autopilot. Checks every hour at :40 and runs whatever is due (see scripts/auto_run.py):
+# Gridiron on autopilot. Checks every 15 minutes and runs whatever is due (see scripts/auto_run.py):
 # Wed early card, Thu/Fri/Sat morning injury reruns, closing runs before each game day, Tue grading.
 # Then saves the results to this repo and publishes the website to GitHub Pages.
 # Manual run: Actions tab -> Gridiron -> Run workflow (pick a job, or "auto").
@@ -6,14 +6,14 @@ name: Gridiron1
 
 on:
   schedule:
-    - cron: "40 * * * *"
+    - cron: "7,22,37,52 * * * *"
   workflow_dispatch:
     inputs:
       job:
         description: "What to run (auto = whatever is due now)"
         type: choice
         default: auto
-        options: [auto, early, daily, update, full, final-thu, final-fri, final-sat, final-sun, final-mon, grade, site]
+        options: [auto, early, daily, update, full, final-thu, final-fri, final-sat, final-sun, final-mon, grade-games, grade, site]
       week:
         description: "Week (leave blank for the current week)"
         required: false
@@ -36,6 +36,10 @@ jobs:
       job: ${{ steps.due.outputs.job }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          # A scheduled run may have queued while a previous run pushed results.
+          # Check out the latest branch head once the concurrency lock is acquired.
+          ref: ${{ github.ref }}
 
       - uses: actions/setup-python@v5
         with:
@@ -78,6 +82,12 @@ jobs:
         env:
           GRIDIRON_CHECKPOINT_PUSH: ${{ github.ref == 'refs/heads/main' && '1' || '0' }}
         run: python scripts/auto_run.py run "${{ steps.due.outputs.job }}" "${{ steps.due.outputs.week }}"
+
+      - name: Report run status
+        if: ${{ always() }}
+        run: |
+          echo "### Gridiron automation" >> "$GITHUB_STEP_SUMMARY"
+          echo "Job: ${{ steps.due.outputs.job }} | Week: ${{ steps.due.outputs.week }} | Status: ${{ job.status }}" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Preserve failure-recovery artifacts
         if: ${{ always() && steps.due.outputs.job != '' && steps.due.outputs.job != 'none' }}

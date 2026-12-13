@@ -256,22 +256,33 @@ def compare_shadow(season, week):
 
 
 # ------------------------------------------------------------------ final (game day)
-def final(season, week, sims, v3=None, games=None, skip_odds=False, slate="sun"):
+def final(season, week, sims, v3=None, games=None, skip_odds=False, slate="sun", kickoffs=None):
     """Run before each kickoff window: --slate thu (Thursday night), sun (Sunday, about an hour before the 1 pm games),
     mon (Monday night). Each window gets its own closing snapshot; CLV is computed against all of them so far."""
     from gridiron import odds
     # Capture prices first; a long simulation must not turn closing prices into live prices.
+    odds_ok = bool(skip_odds or v3)
+    odds_kwargs = {"kickoff_times": kickoffs} if kickoffs else {}
+    expected = len(games.split(",")) if games else None
+
+    def covers_window(rows):
+        return bool(not rows.empty and (expected is None or rows.event_id.nunique() >= expected))
+
     if v3:
         odds.import_csv(v3, season, week, f"close_{slate}")
     elif not skip_odds:
         try:
-            odds.snap_sgo(season, week, f"close_{slate}", slate=slate,
-                          alts=True, pregame_only=True)
+            captured = odds.snap_sgo(season, week, f"close_{slate}", slate=slate,
+                                     alts=True, pregame_only=True, **odds_kwargs)
+            odds_ok = covers_window(captured)
+            if captured.empty:
+                raise ValueError("No alternate-request prices returned")
         except (Exception, SystemExit) as exc:
             print(f"WARNING: alternate closing odds unavailable ({type(exc).__name__}); trying main lines", flush=True)
             try:
-                odds.snap_sgo(season, week, f"close_{slate}", slate=slate,
-                              alts=False, pregame_only=True)
+                captured = odds.snap_sgo(season, week, f"close_{slate}", slate=slate,
+                                         alts=False, pregame_only=True, **odds_kwargs)
+                odds_ok = covers_window(captured)
             except (Exception, SystemExit) as fallback:
                 print(f"WARNING: closing odds unavailable ({type(fallback).__name__}); continuing simulations", flush=True)
     cmd = [sys.executable, str(ROOT / "scripts" / "run_week.py"), str(season), str(week), "--sims", str(sims), "--changed", "--slate", slate]
@@ -299,6 +310,7 @@ def final(season, week, sims, v3=None, games=None, skip_odds=False, slate="sun")
         print(f"WARNING: CLV unavailable: {type(exc).__name__}: {exc}", flush=True)
     site(season, week)
     print("Final update complete. Commit predictions/ again.")
+    return {"odds_ok": odds_ok}
 
 
 # ------------------------------------------------------------------ grade
@@ -421,6 +433,8 @@ def main():
     f = sp.add_parser("final"); f.add_argument("season", type=int); f.add_argument("week", type=int)
     f.add_argument("--sims", type=int, default=10000); f.add_argument("--v3"); f.add_argument("--games")
     f.add_argument("--skip-odds", action="store_true")
+    f.add_argument("--kickoffs", help="comma-separated UTC timestamps for this kickoff window")
+    f.add_argument("--status-file", type=Path)
     f.add_argument("--slate", default="sun", choices=["thu", "fri", "sat", "sun", "mon"])
     g = sp.add_parser("grade"); g.add_argument("season", type=int); g.add_argument("week", type=int)
     g.add_argument("--no-fetch", action="store_true")
@@ -431,7 +445,10 @@ def main():
     if a.cmd == "early":
         early(a.season, a.week, a.sims, a.skip_proj, a.skip_odds, a.alts)
     elif a.cmd == "final":
-        final(a.season, a.week, a.sims, a.v3, a.games, a.skip_odds, a.slate)
+        result = final(a.season, a.week, a.sims, a.v3, a.games, a.skip_odds, a.slate,
+                       a.kickoffs.split(",") if a.kickoffs else None)
+        if a.status_file:
+            a.status_file.write_text(json.dumps(result))
     elif a.cmd == "grade":
         grade(a.season, a.week, not a.no_fetch)
     elif a.cmd == "shadow":
