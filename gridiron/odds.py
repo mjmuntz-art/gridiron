@@ -377,12 +377,30 @@ def edges(season, week, snap_label, min_edge=0.05, max_odds=400):
 
 
 # ---------------------------------------------------------------- 3) closing-line value
-def clv(season, week, picks_label, close_label):
-    """close_label may be one snapshot or several joined with '+' (e.g. close_thu+close_sun+close_mon)."""
-    name = (PICK_DIR / f"{season}_wk{week:02d}_{picks_label}_picks_latest.txt").read_text().strip()
-    P = pd.read_csv(PICK_DIR / name)
-    C = pd.concat([pd.read_parquet(snap_path(season, week, lb)) for lb in close_label.split("+")
-                   if snap_path(season, week, lb).exists()], ignore_index=True)
+def clv(season, week, picks_label, close_label, frozen_picks=None):
+    """Calculate CLV using a frozen pick file or the existing authoritative ledger rows."""
+    if frozen_picks is None:
+        name = (PICK_DIR / f"{season}_wk{week:02d}_{picks_label}_picks_latest.txt").read_text().strip()
+        P = pd.read_csv(PICK_DIR / name)
+    else:
+        P = frozen_picks.copy()
+        name = f"{season}_wk{week:02d}_{picks_label}_ledger_picks.csv"
+    if P.empty:
+        raise ValueError("No frozen picks available")
+    parts = [pd.read_parquet(snap_path(season, week, lb)) for lb in close_label.split("+")
+             if snap_path(season, week, lb).exists()]
+    parts = [part for part in parts if not part.empty]
+    if not parts:
+        raise ValueError("No closing odds available")
+    C = pd.concat(parts, ignore_index=True)
+    if frozen_picks is not None:
+        C["_capture"] = pd.to_datetime(C.captured_at, utc=True, errors="coerce")
+        valid = C["_capture"] < pd.to_datetime(C.commence, utc=True, errors="coerce")
+        C = C[valid].copy()
+        if C.empty:
+            raise ValueError("No verifiable pregame closing prices")
+        C = C.sort_values("_capture").drop_duplicates(
+            ["event_id", "player", "stat", "line", "side", "book"], keep="last")
     C["nm"] = C.player.map(norm)
     P["nm"] = P.player.map(norm)
     # closing fair chance for each side: no-vig where both sides of that book/line exist, else raw implied
@@ -414,7 +432,8 @@ def clv(season, week, picks_label, close_label):
     if len(mv):
         print(f"main lines: moved our way {100 * (mv.line_moved_our_way > 0).mean():.1f}%, "
               f"against {100 * (mv.line_moved_our_way < 0).mean():.1f}%, unchanged {100 * (mv.line_moved_our_way == 0).mean():.1f}%")
-    path = PICK_DIR / name.replace("_picks_", "_clv_")
+    PICK_DIR.mkdir(parents=True, exist_ok=True)
+    path = PICK_DIR / (name.replace("_picks.csv", "_clv.csv") if frozen_picks is not None else name.replace("_picks_", "_clv_"))
     o.to_csv(path, index=False)
     print("saved", path)
     return o

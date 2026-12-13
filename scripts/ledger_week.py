@@ -268,7 +268,12 @@ def final(season, week, sims, v3=None, games=None, skip_odds=False, slate="sun")
             odds.snap_sgo(season, week, f"close_{slate}", slate=slate,
                           alts=True, pregame_only=True)
         except (Exception, SystemExit) as exc:
-            print(f"WARNING: closing odds unavailable ({type(exc).__name__}); continuing simulations", flush=True)
+            print(f"WARNING: alternate closing odds unavailable ({type(exc).__name__}); trying main lines", flush=True)
+            try:
+                odds.snap_sgo(season, week, f"close_{slate}", slate=slate,
+                              alts=False, pregame_only=True)
+            except (Exception, SystemExit) as fallback:
+                print(f"WARNING: closing odds unavailable ({type(fallback).__name__}); continuing simulations", flush=True)
     cmd = [sys.executable, str(ROOT / "scripts" / "run_week.py"), str(season), str(week), "--sims", str(sims), "--changed", "--slate", slate]
     if games:
         cmd += ["--games", games]
@@ -277,8 +282,11 @@ def final(season, week, sims, v3=None, games=None, skip_odds=False, slate="sun")
     try:
         if not any(odds.snap_path(season, week, label).exists() for label in close_labels):
             raise FileNotFoundError("No closing odds snapshots")
-        c = odds.clv(season, week, "early", "+".join(close_labels))
         P = pd.read_csv(PICKS)
+        frozen = P[(P.season == season) & (P.week == week)].copy()
+        if frozen.empty:
+            raise ValueError("No frozen ledger picks for this week")
+        c = odds.clv(season, week, "early", "+".join(close_labels), frozen_picks=frozen)
         key = {f"{season}_{week:02d}|{r.player}|{r.stat}|{r.side}|{r.line}": r for r in c.itertuples()}
         for i, r in P.iterrows():
             k = key.get(r.pick_id)
