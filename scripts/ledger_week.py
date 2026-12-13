@@ -87,12 +87,27 @@ def run(cmd):
 
 # ------------------------------------------------------------------ early
 def early(season, week, sims, skip_proj=False, skip_odds=False, alts=False):
+    # Explicit reruns may not overwrite a previously frozen card or freeze a late card.
+    def assert_early_open():
+        from scripts.pregame import eligible
+        schedule_file = ROOT / "data" / "raw" / "games.csv"
+        g = pd.read_csv(schedule_file)
+        wk = g[(g.season == season) & (g.week == week) & g.game_type.isin(("REG", "WC", "DIV", "CON", "SB"))]
+        if wk.empty or not all(eligible(r) for r in wk.itertuples()):
+            raise RuntimeError("Early freeze blocked: kickoff passed or unknown")
+        for path in (GAMES, PICKS):
+            if path.exists():
+                old = pd.read_csv(path)
+                if ((old.season == season) & (old.week == week)).any():
+                    raise RuntimeError("Early freeze blocked: existing frozen week")
+    assert_early_open()
     R = rules()
     if not skip_proj:
         run([sys.executable, str(ROOT / "scripts" / "run_week.py"), str(season), str(week), "--sims", str(sims)])
     from gridiron import odds
     if not skip_odds:
         odds.snap_sgo(season, week, "early", alts=alts)
+    assert_early_open()
     picks = odds.edges(season, week, "early", R["min_edge"], R["max_odds"])
     picks = picks[picks.stat.isin(R["markets"])].copy()
     stamp = datetime.now().isoformat(timespec="minutes")
@@ -116,6 +131,7 @@ def early(season, week, sims, skip_proj=False, skip_odds=False, alts=False):
     picks = picks[[c for c in cols if c in picks.columns]]
     for c in ("close_fair", "clv_pts", "close_line", "actual", "result", "profit"):
         picks[c] = np.nan
+    assert_early_open()
     append(PICKS, picks, "pick_id")
     n_off = int((picks.card == "official").sum())
     print(f"\nledger: {n_off} official picks + {len(picks) - n_off} shadow (alt-line) picks frozen for {season} week {week} -> {PICKS}")
@@ -243,25 +259,38 @@ def compare_shadow(season, week):
 def final(season, week, sims, v3=None, games=None, skip_odds=False, slate="sun"):
     """Run before each kickoff window: --slate thu (Thursday night), sun (Sunday, about an hour before the 1 pm games),
     mon (Monday night). Each window gets its own closing snapshot; CLV is computed against all of them so far."""
-    cmd = [sys.executable, str(ROOT / "scripts" / "run_week.py"), str(season), str(week), "--sims", str(sims), "--changed"]
-    if games:
-        cmd += ["--games", games]
-    run(cmd)
     from gridiron import odds
+    # Capture prices first; a long simulation must not turn closing prices into live prices.
     if v3:
         odds.import_csv(v3, season, week, f"close_{slate}")
     elif not skip_odds:
-        odds.snap_sgo(season, week, f"close_{slate}", slate=slate)
-    c = odds.clv(season, week, "early", "+".join(f"close_{x}" for x in ("thu", "fri", "sat", "sun", "mon")))
-    P = pd.read_csv(PICKS)
-    key = {f"{season}_{week:02d}|{r.player}|{r.stat}|{r.side}|{r.line}": r for r in c.itertuples()}
-    for i, r in P.iterrows():
-        k = key.get(r.pick_id)
-        if k is not None:
-            P.at[i, "close_fair"], P.at[i, "clv_pts"], P.at[i, "close_line"] = k.close_fair, k.clv_pts, k.close_main_line
-    P.to_csv(PICKS, index=False)
+        try:
+            odds.snap_sgo(season, week, f"close_{slate}", slate=slate,
+                          alts=True, pregame_only=True)
+        except (Exception, SystemExit) as exc:
+            print(f"WARNING: closing odds unavailable ({type(exc).__name__}); continuing simulations", flush=True)
+    cmd = [sys.executable, str(ROOT / "scripts" / "run_week.py"), str(season), str(week), "--sims", str(sims), "--changed", "--slate", slate]
+    if games:
+        cmd += ["--games", games]
+    run(cmd)
+    close_labels = [f"close_{x}" for x in ("thu", "fri", "sat", "sun", "mon")]
+    try:
+        if not any(odds.snap_path(season, week, label).exists() for label in close_labels):
+            raise FileNotFoundError("No closing odds snapshots")
+        c = odds.clv(season, week, "early", "+".join(close_labels))
+        P = pd.read_csv(PICKS)
+        key = {f"{season}_{week:02d}|{r.player}|{r.stat}|{r.side}|{r.line}": r for r in c.itertuples()}
+        for i, r in P.iterrows():
+            k = key.get(r.pick_id)
+            if k is not None:
+                P.at[i, "close_fair"], P.at[i, "clv_pts"], P.at[i, "close_line"] = k.close_fair, k.clv_pts, k.close_main_line
+        P.to_csv(PICKS, index=False)
+        print("ledger: closing-line value saved.")
+    except (Exception, SystemExit) as exc:
+        # The ledger is ancillary to the forecast. Never reconstruct an early card after kickoff.
+        print(f"WARNING: CLV unavailable: {type(exc).__name__}: {exc}", flush=True)
     site(season, week)
-    print("ledger: closing-line value saved. Commit predictions/ again.")
+    print("Final update complete. Commit predictions/ again.")
 
 
 # ------------------------------------------------------------------ grade

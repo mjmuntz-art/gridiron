@@ -180,7 +180,7 @@ def player_name(pid, players):
     return base.replace("_", " ").title()
 
 
-def snap_sgo(season, week, label, alts=False, books=DEFAULT_BOOKS, games=None, slate="all", dump=False):
+def snap_sgo(season, week, label, alts=False, books=DEFAULT_BOOKS, games=None, slate="all", dump=False, pregame_only=False):
     key = sgo_key()
     wk = week_games(season, week)
     d0 = pd.to_datetime(wk.gameday).min()
@@ -207,6 +207,8 @@ def snap_sgo(season, week, label, alts=False, books=DEFAULT_BOOKS, games=None, s
         if start is None:
             continue
         ts = pd.to_datetime(start, utc=True).tz_convert("US/Eastern")
+        if pregame_only and ts <= pd.Timestamp(now):
+            continue
         if ts.weekday() not in SLATE_DAYS[slate]:
             continue
         teams = e.get("teams") or {}
@@ -239,6 +241,8 @@ def snap_sgo(season, week, label, alts=False, books=DEFAULT_BOOKS, games=None, s
                     continue
                 quotes = [(b.get("odds"), b.get("overUnder"), False)]
                 for a in (b.get("altLines") or []):
+                    if a.get("available") is False:
+                        continue
                     quotes.append((a.get("odds"), a.get("overUnder"), True))
                 for od, line, is_alt in quotes:
                     try:
@@ -260,7 +264,19 @@ def snap_sgo(season, week, label, alts=False, books=DEFAULT_BOOKS, games=None, s
     df = pd.DataFrame(rows)
     SNAP_DIR.mkdir(parents=True, exist_ok=True)
     out = snap_path(season, week, label)
-    df.to_parquet(out)
+    if pregame_only:
+        if df.empty:
+            print("No available pregame prices; preserving previous snapshot.", flush=True)
+            return df
+        if out.exists():
+            old = pd.read_parquet(out)
+            if not old.empty:
+                valid = pd.to_datetime(old.captured_at, utc=True, errors="coerce") < pd.to_datetime(old.commence, utc=True, errors="coerce")
+                old = old[valid & ~old.event_id.isin(df.event_id)]
+                df = pd.concat([old, df], ignore_index=True)
+    tmp = out.with_suffix(".tmp.parquet")
+    df.to_parquet(tmp)
+    tmp.replace(out)
     n_ev = df.event_id.nunique() if len(df) else 0
     print(f"saved {len(df)} prices ({df.player.nunique() if len(df) else 0} players) from {n_ev} games -> {out}")
     if not len(df):

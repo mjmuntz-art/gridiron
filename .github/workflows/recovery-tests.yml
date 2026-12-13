@@ -1,0 +1,23 @@
+name: Forecast recovery regression
+on:
+  pull_request:
+    paths:
+      - 'scripts/**'
+      - 'gridiron/**'
+      - 'tests/**'
+      - '.github/workflows/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt
+      - run: python -m compileall -q scripts gridiron tests
+      - run: python -m unittest discover -s tests -p test_pregame_recovery.py -v
