@@ -149,7 +149,12 @@ def game_extras(fc, S, gid, h, a):
             "key_players": {c: {k: v for k, v in key[c].items()} for c in key}}
 
 
-def run(season, week, n=10000, only=None):
+def run(season, week, n=10000, only=None, pregame_only=False, on_game=None):
+    if only is not None and not only:
+        return []
+    from scripts.pregame import eligible, kickoff
+    incremental = pregame_only or on_game is not None
+    completed = []
     OUT.mkdir(parents=True, exist_ok=True)
     ctx = Context()
     g = ctx.games
@@ -159,8 +164,14 @@ def run(season, week, n=10000, only=None):
     from .boxscore import build as build_box
     full = _full_names()
     for r in wk.itertuples():
-        if only and r.game_id not in only:
+        if only is not None and r.game_id not in only:
             continue
+        if pregame_only and not eligible(r):
+            print("skip (kickoff passed or unknown)", r.game_id, flush=True)
+            continue
+        if incremental:
+            slate, team_rows, player_rows, dist_rows, log_rows, prop_rows, extras_rows = [], [], [], [], [], [], []
+            box_rows = []
         if pd.isna(r.home_qb_id) or pd.isna(r.away_qb_id):
             print("skip (no QB listed)", r.game_id)
             continue
@@ -289,22 +300,47 @@ def run(season, week, n=10000, only=None):
                              "play": {"complete": "pass complete", "incomplete": "pass incomplete", "scramble": "QB scramble"}.get(kind, kind), "player": who,
                              "yards": None if yds is None else int(round(yds)), "result": result,
                              "score": f"{a} {int(as_)} - {h} {int(hs)}"})
+        if pregame_only and not eligible(r):
+            print("discard (simulation finished after kickoff)", r.game_id, flush=True)
+            continue
+        if incremental:
+            stamp = datetime.now(timezone.utc).isoformat(timespec="microseconds")
+            if pregame_only and not eligible(r, datetime.fromisoformat(stamp)):
+                print("discard (simulation finished after kickoff)", r.game_id, flush=True)
+                continue
+            slate[-1]["forecast_generated_at"] = stamp
+            slate[-1]["scheduled_kickoff_utc"] = kickoff(r).isoformat() if kickoff(r) else None
+            _write_report(season, week, n, slate, (("slate", slate), ("team_stats", team_rows), ("players", player_rows),
+                       ("distributions", dist_rows), ("sample_game", log_rows), ("props", prop_rows),
+                       ("extras", extras_rows), ("boxscores", box_rows)), merge=True)
+            completed.extend(slate)
+            if on_game is not None:
+                on_game(slate[-1])
         print(r.game_id, f"{a} {slate[-1]['away_pts']} @ {h} {slate[-1]['home_pts']}  home win {slate[-1]['home_win_pct']}%", flush=True)
+    if incremental:
+        return completed
+    _write_report(season, week, n, slate, (("slate", slate), ("team_stats", team_rows), ("players", player_rows),
+                       ("distributions", dist_rows), ("sample_game", log_rows), ("props", prop_rows),
+                       ("extras", extras_rows), ("boxscores", box_rows)), merge=only is not None)
+    return slate
+
+
+def _write_report(season, week, n, slate, datasets, merge):
     stamp = datetime.now(timezone.utc).isoformat(timespec="seconds")
     redone = {row["game_id"] for row in slate}
-    for name, rows in (("slate", slate), ("team_stats", team_rows), ("players", player_rows),
-                       ("distributions", dist_rows), ("sample_game", log_rows), ("props", prop_rows),
-                       ("extras", extras_rows), ("boxscores", box_rows)):
-        if only and (OUT / f"{name}.json").exists():
+    for name, rows in datasets:
+        if merge and (OUT / f"{name}.json").exists():
             # game-day rerun: keep every other game of the week, replace only the rerun games
             old = json.loads((OUT / f"{name}.json").read_text()).get("rows", [])
             rows = [x for x in old if x.get("game_id") not in redone and str(x.get("game_id", "")).startswith(f"{season}_{week:02d}_")] + rows
-        (OUT / f"{name}.json").write_text(json.dumps({"rows": rows, "meta": [
+        target = OUT / f"{name}.json"
+        tmp = target.with_suffix(".json.tmp")
+        tmp.write_text(json.dumps({"rows": rows, "meta": [
             {"label": "Generated", "value": stamp},
             {"label": "Model", "value": "Gridiron v1: opponent-adjusted EPA ratings + QB adjustment -> calibrated play-by-play simulation"},
             {"label": "Season / week", "value": f"{season} week {week}"},
             {"label": "Simulations per game", "value": str(n)}]}))
-    return slate
+        tmp.replace(target)
 
 
 if __name__ == "__main__":

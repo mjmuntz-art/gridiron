@@ -14,10 +14,11 @@ and the commit time proves when the forecast was made. Grade it after the games 
 """
 import argparse
 import json
+import os
 import shutil
 import subprocess
 import sys
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -80,6 +81,7 @@ def main():
     ap.add_argument("--sims", type=int, default=10000)
     ap.add_argument("--no-fetch", action="store_true")
     ap.add_argument("--games", help="only these games, e.g. MIN_NE,BUF_GB (game-day rerun)")
+    ap.add_argument("--slate", default="all", choices=["all", "mon", "tue", "wed", "thu", "fri", "sat", "sun"])
     ap.add_argument("--changed", action="store_true",
                     help="rerun only games whose lineup (QB, who is out, usage shares, overrides) changed since the last run")
     a = ap.parse_args()
@@ -90,12 +92,22 @@ def main():
     only = None
     if a.games:
         only = {f"{a.season}_{a.week:02d}_{g.strip().upper()}" for g in a.games.split(",")}
+    from gridiron.forecast import Context
+    from scripts.pregame import select_games
+    g = Context().games
+    wk = g[(g.season == a.season) & (g.week == a.week) & g.game_type.isin(("REG", "WC", "DIV", "CON", "SB"))]
+    only = select_games(wk.itertuples(), slate=a.slate, requested=only)
+    if not only:
+        print("No eligible pregame matchups. Nothing to rerun.", flush=True)
+        return
     keys = lineup_keys(a.season, a.week)
     store = ROOT / "data" / "report" / "lineups.json"
     old_keys = json.loads(store.read_text()) if store.exists() else {}
     if a.changed:
         changed = []
         for gid, k in keys.items():
+            if gid not in only:
+                continue
             o = old_keys.get(gid)
             if o is None:
                 print(f"{gid}: no earlier run -> rerun"); changed.append(gid); continue
@@ -104,14 +116,49 @@ def main():
                 print(f"{gid}: " + "; ".join(notes)); changed.append(gid)
         if not changed:
             print("No lineup changes since the last run. Nothing to rerun."); return
-        only = set(changed) & (only or set(changed))
-    report.run(a.season, a.week, n=a.sims, only=only)
-    old_keys.update({g: k for g, k in keys.items() if only is None or g in only})
-    store.parent.mkdir(parents=True, exist_ok=True)
-    store.write_text(json.dumps(old_keys, indent=1))
-    stamp = datetime.now().strftime("%Y%m%d_%H%M")
+        only &= set(changed)
+    if not only:
+        print("No eligible changed games.", flush=True)
+        return
+
+    def checkpoint(row):
+        gid = row["game_id"]
+        old_keys[gid] = keys[gid]
+        store.parent.mkdir(parents=True, exist_ok=True)
+        store.write_text(json.dumps(old_keys, indent=1))
+        stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
+        dest = ROOT / "predictions" / "checkpoints" / gid / stamp
+        dest.mkdir(parents=True, exist_ok=False)
+        for f in (ROOT / "data" / "report").glob("*.json"):
+            payload = json.loads(f.read_text())
+            if f.name == "lineups.json":
+                payload = {gid: old_keys[gid]}
+            else:
+                payload["rows"] = [x for x in payload.get("rows", []) if x.get("game_id") == gid]
+            (dest / f.name).write_text(json.dumps(payload))
+        (dest / "manifest.json").write_text(json.dumps({
+            "game_id": gid, "forecast_generated_at": row["forecast_generated_at"],
+            "scheduled_kickoff_utc": row["scheduled_kickoff_utc"],
+            "github_run_id": os.environ.get("GITHUB_RUN_ID"),
+            "github_run_attempt": os.environ.get("GITHUB_RUN_ATTEMPT"),
+            "simulations": a.sims
+        }, indent=2))
+        print("checkpoint saved", dest, flush=True)
+        if os.environ.get("GRIDIRON_CHECKPOINT_PUSH") == "1":
+            # No ledger or secrets are staged here. A rejected push leaves the
+            # checkpoint on the runner for the failure-recovery artifact.
+            subprocess.run(["git", "add", "--", "data/report", str(dest.relative_to(ROOT))], cwd=ROOT, check=True)
+            subprocess.run(["git", "commit", "-m", f"checkpoint: {gid} {stamp}"], cwd=ROOT, check=True)
+            subprocess.run(["git", "push"], cwd=ROOT, check=True)
+
+    completed = report.run(a.season, a.week, n=a.sims, only=only,
+                           pregame_only=True, on_game=checkpoint)
+    if not completed:
+        print("No new pregame simulations finished.", flush=True)
+        return
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S_%f")
     dest = ROOT / "predictions" / f"{a.season}_wk{a.week:02d}_{stamp}"
-    dest.mkdir(parents=True, exist_ok=True)
+    dest.mkdir(parents=True, exist_ok=False)
     for f in (ROOT / "data" / "report").glob("*.json"):
         shutil.copy(f, dest / f.name)
     print("saved", dest)

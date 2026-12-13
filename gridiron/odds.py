@@ -180,7 +180,7 @@ def player_name(pid, players):
     return base.replace("_", " ").title()
 
 
-def snap_sgo(season, week, label, alts=False, books=DEFAULT_BOOKS, games=None, slate="all", dump=False):
+def snap_sgo(season, week, label, alts=False, books=DEFAULT_BOOKS, games=None, slate="all", dump=False, pregame_only=False):
     key = sgo_key()
     wk = week_games(season, week)
     d0 = pd.to_datetime(wk.gameday).min()
@@ -207,6 +207,8 @@ def snap_sgo(season, week, label, alts=False, books=DEFAULT_BOOKS, games=None, s
         if start is None:
             continue
         ts = pd.to_datetime(start, utc=True).tz_convert("US/Eastern")
+        if pregame_only and ts <= pd.Timestamp(now):
+            continue
         if ts.weekday() not in SLATE_DAYS[slate]:
             continue
         teams = e.get("teams") or {}
@@ -239,6 +241,8 @@ def snap_sgo(season, week, label, alts=False, books=DEFAULT_BOOKS, games=None, s
                     continue
                 quotes = [(b.get("odds"), b.get("overUnder"), False)]
                 for a in (b.get("altLines") or []):
+                    if a.get("available") is False:
+                        continue
                     quotes.append((a.get("odds"), a.get("overUnder"), True))
                 for od, line, is_alt in quotes:
                     try:
@@ -260,7 +264,19 @@ def snap_sgo(season, week, label, alts=False, books=DEFAULT_BOOKS, games=None, s
     df = pd.DataFrame(rows)
     SNAP_DIR.mkdir(parents=True, exist_ok=True)
     out = snap_path(season, week, label)
-    df.to_parquet(out)
+    if pregame_only:
+        if df.empty:
+            print("No available pregame prices; preserving previous snapshot.", flush=True)
+            return df
+        if out.exists():
+            old = pd.read_parquet(out)
+            if not old.empty:
+                valid = pd.to_datetime(old.captured_at, utc=True, errors="coerce") < pd.to_datetime(old.commence, utc=True, errors="coerce")
+                old = old[valid & ~old.event_id.isin(df.event_id)]
+                df = pd.concat([old, df], ignore_index=True)
+    tmp = out.with_suffix(".tmp.parquet")
+    df.to_parquet(tmp)
+    tmp.replace(out)
     n_ev = df.event_id.nunique() if len(df) else 0
     print(f"saved {len(df)} prices ({df.player.nunique() if len(df) else 0} players) from {n_ev} games -> {out}")
     if not len(df):
@@ -361,12 +377,30 @@ def edges(season, week, snap_label, min_edge=0.05, max_odds=400):
 
 
 # ---------------------------------------------------------------- 3) closing-line value
-def clv(season, week, picks_label, close_label):
-    """close_label may be one snapshot or several joined with '+' (e.g. close_thu+close_sun+close_mon)."""
-    name = (PICK_DIR / f"{season}_wk{week:02d}_{picks_label}_picks_latest.txt").read_text().strip()
-    P = pd.read_csv(PICK_DIR / name)
-    C = pd.concat([pd.read_parquet(snap_path(season, week, lb)) for lb in close_label.split("+")
-                   if snap_path(season, week, lb).exists()], ignore_index=True)
+def clv(season, week, picks_label, close_label, frozen_picks=None):
+    """Calculate CLV using a frozen pick file or the existing authoritative ledger rows."""
+    if frozen_picks is None:
+        name = (PICK_DIR / f"{season}_wk{week:02d}_{picks_label}_picks_latest.txt").read_text().strip()
+        P = pd.read_csv(PICK_DIR / name)
+    else:
+        P = frozen_picks.copy()
+        name = f"{season}_wk{week:02d}_{picks_label}_ledger_picks.csv"
+    if P.empty:
+        raise ValueError("No frozen picks available")
+    parts = [pd.read_parquet(snap_path(season, week, lb)) for lb in close_label.split("+")
+             if snap_path(season, week, lb).exists()]
+    parts = [part for part in parts if not part.empty]
+    if not parts:
+        raise ValueError("No closing odds available")
+    C = pd.concat(parts, ignore_index=True)
+    if frozen_picks is not None:
+        C["_capture"] = pd.to_datetime(C.captured_at, utc=True, errors="coerce")
+        valid = C["_capture"] < pd.to_datetime(C.commence, utc=True, errors="coerce")
+        C = C[valid].copy()
+        if C.empty:
+            raise ValueError("No verifiable pregame closing prices")
+        C = C.sort_values("_capture").drop_duplicates(
+            ["event_id", "player", "stat", "line", "side", "book"], keep="last")
     C["nm"] = C.player.map(norm)
     P["nm"] = P.player.map(norm)
     # closing fair chance for each side: no-vig where both sides of that book/line exist, else raw implied
@@ -398,7 +432,8 @@ def clv(season, week, picks_label, close_label):
     if len(mv):
         print(f"main lines: moved our way {100 * (mv.line_moved_our_way > 0).mean():.1f}%, "
               f"against {100 * (mv.line_moved_our_way < 0).mean():.1f}%, unchanged {100 * (mv.line_moved_our_way == 0).mean():.1f}%")
-    path = PICK_DIR / name.replace("_picks_", "_clv_")
+    PICK_DIR.mkdir(parents=True, exist_ok=True)
+    path = PICK_DIR / (name.replace("_picks.csv", "_clv.csv") if frozen_picks is not None else name.replace("_picks_", "_clv_"))
     o.to_csv(path, index=False)
     print("saved", path)
     return o

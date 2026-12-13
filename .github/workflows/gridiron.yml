@@ -67,9 +67,32 @@ jobs:
           SGO: ${{ secrets.SGO_API_KEY }}
         run: printf '%s' "$SGO" > data/odds_api_key.txt
 
+      - name: Configure checkpoint commits
+        if: steps.due.outputs.job != 'none'
+        run: |
+          git config user.name "gridiron-bot"
+          git config user.email "gridiron-bot@users.noreply.github.com"
+
       - name: Run
         if: steps.due.outputs.job != 'none'
+        env:
+          GRIDIRON_CHECKPOINT_PUSH: ${{ github.ref == 'refs/heads/main' && '1' || '0' }}
         run: python scripts/auto_run.py run "${{ steps.due.outputs.job }}" "${{ steps.due.outputs.week }}"
+
+      - name: Preserve failure-recovery artifacts
+        if: ${{ always() && steps.due.outputs.job != '' && steps.due.outputs.job != 'none' }}
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: gridiron-backup-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            predictions/checkpoints/
+            predictions/odds/
+            predictions/ledger/
+            data/report/
+            data/odds/
+          retention-days: 14
+          if-no-files-found: warn
 
       - name: Save results to the repo (the commit time is the proof the picks came before kickoff)
         if: steps.due.outputs.job != 'none'
