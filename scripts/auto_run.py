@@ -131,6 +131,7 @@ def pending_game_results(g, week, now):
     known = ledger.set_index("game_id")
     return {r.game_id: (r.home_score, r.away_score) for r in actual.itertuples()
             if r.game_id in known.index and (pd.isna(known.loc[r.game_id, "home_score"])
+            or pd.isna(known.loc[r.game_id, "away_score"])
             or known.loc[r.game_id, "home_score"] != r.home_score
             or known.loc[r.game_id, "away_score"] != r.away_score)}
 
@@ -145,7 +146,14 @@ def grade_games(week):
             ledger.loc[mask, ["home_score", "away_score"]] = [home, away]
         ledger.to_csv(path, index=False)
         print(f"Updated {len(updates)} completed game scores", flush=True)
-    sh(ROOT / "scripts" / "build_site.py", SEASON, week)
+    # Rebuild the currently published forecast week, not a previous week's report.
+    report = ROOT / "data" / "report" / "slate.json"
+    if report.exists():
+        rows = json.loads(report.read_text()).get("rows", [])
+        current = [int(r["game_id"].split("_")[1]) for r in rows
+                   if r.get("game_id", "").startswith(f"{SEASON}_")]
+        if current:
+            sh(ROOT / "scripts" / "build_site.py", SEASON, max(current))
 
 
 def plan(job="auto", week=None, now=None):

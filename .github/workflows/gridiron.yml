@@ -36,6 +36,10 @@ jobs:
       job: ${{ steps.due.outputs.job }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          # A scheduled run may have queued while a previous run pushed results.
+          # Check out the latest branch head once the concurrency lock is acquired.
+          ref: ${{ github.ref }}
 
       - uses: actions/setup-python@v5
         with:

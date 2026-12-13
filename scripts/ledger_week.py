@@ -263,19 +263,26 @@ def final(season, week, sims, v3=None, games=None, skip_odds=False, slate="sun",
     # Capture prices first; a long simulation must not turn closing prices into live prices.
     odds_ok = bool(skip_odds or v3)
     odds_kwargs = {"kickoff_times": kickoffs} if kickoffs else {}
+    expected = len(games.split(",")) if games else None
+
+    def covers_window(rows):
+        return bool(not rows.empty and (expected is None or rows.event_id.nunique() >= expected))
+
     if v3:
         odds.import_csv(v3, season, week, f"close_{slate}")
     elif not skip_odds:
         try:
             captured = odds.snap_sgo(season, week, f"close_{slate}", slate=slate,
                                      alts=True, pregame_only=True, **odds_kwargs)
-            odds_ok = not captured.empty
+            odds_ok = covers_window(captured)
+            if captured.empty:
+                raise ValueError("No alternate-request prices returned")
         except (Exception, SystemExit) as exc:
             print(f"WARNING: alternate closing odds unavailable ({type(exc).__name__}); trying main lines", flush=True)
             try:
                 captured = odds.snap_sgo(season, week, f"close_{slate}", slate=slate,
                                          alts=False, pregame_only=True, **odds_kwargs)
-                odds_ok = not captured.empty
+                odds_ok = covers_window(captured)
             except (Exception, SystemExit) as fallback:
                 print(f"WARNING: closing odds unavailable ({type(fallback).__name__}); continuing simulations", flush=True)
     cmd = [sys.executable, str(ROOT / "scripts" / "run_week.py"), str(season), str(week), "--sims", str(sims), "--changed", "--slate", slate]
