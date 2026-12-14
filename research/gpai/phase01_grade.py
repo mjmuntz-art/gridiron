@@ -73,7 +73,11 @@ def metrics(df):
         out.update(hit_rate=float(y.mean()),brier=float(((p-y)**2).mean()),binary_log_loss=float((-y*q.map(math.log)-(1-y)*(1-q).map(math.log)).mean()))
         priced=df[df.audit_result.isin(["win","loss","push"])]
         out["hypothetical_roi_excluding_voids"]=float(priced.audit_profit.sum()/priced.stake.sum())
-        out["median_mae"]=float((settled.loc[settled.stat!="atd","gridiron_median"]-settled.loc[settled.stat!="atd","audit_actual"]).abs().mean()) if (settled.stat!="atd").any() else None
+        # Never combine yards and counts in a single MAE. Include pushes in point-error analysis.
+        if priced.stat.nunique()==1 and priced.stat.iloc[0]!="atd":
+            errors=(priced.gridiron_median-priced.audit_actual).abs().dropna()
+            out["median_mae"]=float(errors.mean()) if len(errors) else None
+            out["median_mae_n"]=len(errors)
     return out
 
 def self_test():
