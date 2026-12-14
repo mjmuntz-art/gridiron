@@ -1,0 +1,259 @@
+{
+  "baseline_commit": "62518820b87d40e5f84dfda37dd15faf71db95ae",
+  "completed_game_count": 14,
+  "frozen_ledger_sha256": "385a8883d1b214d0ba10cd1de20ec793d3b36141eef46865d7d4563a4454b771",
+  "frozen_games_sha256": "5d53d67924bd77f400a2d1739f79d54e450ab3c305c0f5c2f643cefed65e644d",
+  "inputs": {
+    "stats": {
+      "source": "https://github.com/nflverse/nflverse-data/releases/download/stats_player/stats_player_week_2026.parquet",
+      "sha256": "38ee9935448a885a51f082ae05f34b2238bdb2aa5798e0c3f64069e478b22dda",
+      "retrieved_utc": "2026-12-14T14:29:35.809943+00:00"
+    },
+    "snaps": {
+      "source": "https://github.com/nflverse/nflverse-data/releases/download/snap_counts/snap_counts_2026.parquet",
+      "sha256": "d391d264caa862898c011dac1d0fdadd9d58658fe9d90afc87e7e07811d9edfe",
+      "retrieved_utc": "2026-12-14T14:29:36.085331+00:00"
+    },
+    "players": {
+      "source": "https://github.com/nflverse/nflverse-data/releases/download/players/players.parquet",
+      "sha256": "f00a7afbe7300ece2c80d1951b6dcfe6500549534b76fa106e39b36dfe039512",
+      "retrieved_utc": "2026-12-14T14:29:36.810455+00:00"
+    }
+  },
+  "ambiguous_pfr_ids": 0,
+  "unmapped_snap_rows": 0,
+  "all": {
+    "rows": 191,
+    "counts": {
+      "loss": 97,
+      "win": 78,
+      "unresolved_participation": 8,
+      "pending_game": 7,
+      "unresolved_stats": 1
+    },
+    "hit_rate": 0.44571428571428573,
+    "brier": 0.28275727925714284,
+    "binary_log_loss": 0.7660404203709754,
+    "hypothetical_roi_excluding_voids": -0.15821142857142856
+  },
+  "by_card": {
+    "flagged": {
+      "rows": 76,
+      "counts": {
+        "win": 37,
+        "loss": 35,
+        "pending_game": 3,
+        "unresolved_stats": 1
+      },
+      "hit_rate": 0.5138888888888888,
+      "brier": 0.27464574888888893,
+      "binary_log_loss": 0.7572929321959256,
+      "hypothetical_roi_excluding_voids": -0.011375000000000012
+    },
+    "official": {
+      "rows": 115,
+      "counts": {
+        "loss": 62,
+        "win": 41,
+        "unresolved_participation": 8,
+        "pending_game": 4
+      },
+      "hit_rate": 0.39805825242718446,
+      "brier": 0.28842747524271845,
+      "binary_log_loss": 0.7721551693865444,
+      "hypothetical_roi_excluding_voids": -0.26085436893203884
+    }
+  },
+  "by_card_stat": {
+    "flagged:atd": {
+      "rows": 1,
+      "counts": {
+        "loss": 1
+      },
+      "hit_rate": 0,
+      "brier": 0.098596,
+      "binary_log_loss": 0.3768776512562519,
+      "hypothetical_roi_excluding_voids": -1
+    },
+    "flagged:cmp": {
+      "rows": 6,
+      "counts": {
+        "win": 3,
+        "loss": 2,
+        "pending_game": 1
+      },
+      "hit_rate": 0.6,
+      "brier": 0.21721967600000003,
+      "binary_log_loss": 0.6200306907746452,
+      "hypothetical_roi_excluding_voids": 0.16040000000000001,
+      "median_mae": 4,
+      "median_mae_n": 5
+    },
+    "flagged:pass_att": {
+      "rows": 7,
+      "counts": {
+        "win": 6,
+        "pending_game": 1
+      },
+      "hit_rate": 1,
+      "brier": 0.138903625,
+      "binary_log_loss": 0.46504494001776203,
+      "hypothetical_roi_excluding_voids": 0.9111666666666666,
+      "median_mae": 2.8333333333333335,
+      "median_mae_n": 6
+    },
+    "flagged:pass_yds": {
+      "rows": 7,
+      "counts": {
+        "loss": 4,
+        "win": 2,
+        "pending_game": 1
+      },
+      "hit_rate": 0.3333333333333333,
+      "brier": 0.3105718766666666,
+      "binary_log_loss": 0.8216394612609039,
+      "hypothetical_roi_excluding_voids": -0.37166666666666665,
+      "median_mae": 67.66666666666667,
+      "median_mae_n": 6
+    },
+    "flagged:rec": {
+      "rows": 20,
+      "counts": {
+        "win": 11,
+        "loss": 8,
+        "unresolved_stats": 1
+      },
+      "hit_rate": 0.5789473684210527,
+      "brier": 0.26129634210526315,
+      "binary_log_loss": 0.7444224343777052,
+      "hypothetical_roi_excluding_voids": -0.005157894736842128,
+      "median_mae": 1.736842105263158,
+      "median_mae_n": 19
+    },
+    "flagged:rec_yds": {
+      "rows": 20,
+      "counts": {
+        "loss": 12,
+        "win": 8
+      },
+      "hit_rate": 0.4,
+      "brier": 0.31910043099999996,
+      "binary_log_loss": 0.8450612785003088,
+      "hypothetical_roi_excluding_voids": -0.09820000000000001,
+      "median_mae": 24.185,
+      "median_mae_n": 20
+    },
+    "flagged:rush_yds": {
+      "rows": 15,
+      "counts": {
+        "loss": 8,
+        "win": 7
+      },
+      "hit_rate": 0.4666666666666667,
+      "brier": 0.3030871606666666,
+      "binary_log_loss": 0.81884678547484,
+      "hypothetical_roi_excluding_voids": -0.11973333333333333,
+      "median_mae": 20.97333333333334,
+      "median_mae_n": 15
+    },
+    "official:atd": {
+      "rows": 1,
+      "counts": {
+        "loss": 1
+      },
+      "hit_rate": 0,
+      "brier": 0.085849,
+      "binary_log_loss": 0.3467246130855642,
+      "hypothetical_roi_excluding_voids": -1
+    },
+    "official:cmp": {
+      "rows": 10,
+      "counts": {
+        "win": 5,
+        "loss": 5
+      },
+      "hit_rate": 0.5,
+      "brier": 0.27117438699999996,
+      "binary_log_loss": 0.7375725037971701,
+      "hypothetical_roi_excluding_voids": -0.08660000000000001,
+      "median_mae": 5.6,
+      "median_mae_n": 10
+    },
+    "official:pass_att": {
+      "rows": 4,
+      "counts": {
+        "loss": 2,
+        "win": 2
+      },
+      "hit_rate": 0.5,
+      "brier": 0.331308695,
+      "binary_log_loss": 0.8628379810977058,
+      "hypothetical_roi_excluding_voids": 0.10775000000000001,
+      "median_mae": 8,
+      "median_mae_n": 4
+    },
+    "official:pass_yds": {
+      "rows": 8,
+      "counts": {
+        "win": 6,
+        "loss": 2
+      },
+      "hit_rate": 0.75,
+      "brier": 0.185413165,
+      "binary_log_loss": 0.5584310517580324,
+      "hypothetical_roi_excluding_voids": 0.409875,
+      "median_mae": 39.725,
+      "median_mae_n": 8
+    },
+    "official:rec": {
+      "rows": 39,
+      "counts": {
+        "loss": 21,
+        "win": 13,
+        "pending_game": 3,
+        "unresolved_participation": 2
+      },
+      "hit_rate": 0.38235294117647056,
+      "brier": 0.27147340176470586,
+      "binary_log_loss": 0.7349857909360885,
+      "hypothetical_roi_excluding_voids": -0.36694117647058827,
+      "median_mae": 1.5588235294117647,
+      "median_mae_n": 34
+    },
+    "official:rec_yds": {
+      "rows": 30,
+      "counts": {
+        "loss": 19,
+        "win": 7,
+        "unresolved_participation": 3,
+        "pending_game": 1
+      },
+      "hit_rate": 0.2692307692307692,
+      "brier": 0.33805239499999995,
+      "binary_log_loss": 0.8767772713254242,
+      "hypothetical_roi_excluding_voids": -0.49126923076923074,
+      "median_mae": 28.307692307692307,
+      "median_mae_n": 26
+    },
+    "official:rush_yds": {
+      "rows": 23,
+      "counts": {
+        "loss": 12,
+        "win": 8,
+        "unresolved_participation": 3
+      },
+      "hit_rate": 0.4,
+      "brier": 0.3041219525,
+      "binary_log_loss": 0.8052503255506845,
+      "hypothetical_roi_excluding_voids": -0.17315,
+      "median_mae": 22.360000000000003,
+      "median_mae_n": 20
+    }
+  },
+  "limitations": [
+    "Selected-side binary scores exclude pushes and voids; no-vig comparison not yet implemented.",
+    "ATD follows frozen rushing/receiving-TD definition, not necessarily actual book settlement rules.",
+    "Reconcile unresolved rows against official gamebooks; never assume missing stats mean zero.",
+    "Median MAE is selected-card only; not whole player universe."
+  ]
+}
