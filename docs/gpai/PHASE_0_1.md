@@ -43,3 +43,9 @@ D009–D011 reproduced with isolated extracted logic in Python; not whole-engine
 
 ## Roadmap
 1 data/identity; 2 evaluation; 3 availability and roles; 4 QB; 5 RB; 6 WR/TE; 7 matchup research; 8 distributions; 9 reconciliation; 10 prospective shadow; 11 site; 12 qualification. Preserve chronological data partitions, registered experiments, same-cutoff comparisons, and game-clustered uncertainty. Proposed promotion gates: workload MAE >=3% improvement, production MAE >=2% improvement, better proper probability/distribution scores, no accounting/timing violations; minimum prospective pilot qualification proposal 8 weeks, 100 games, 5,000 player-stat observations subject to power analysis. No thresholds adjusted after observing results.
+
+## Verified run 49309410360 — 2026-12-14 14:29 UTC
+
+Source: https://github.com/mjmuntz-art/gridiron/actions/runs/49309410360/job/151722600658
+
+14 original regression tests passed; 8 grading self-checks passed. 191 frozen rows, 175 resolved (78 wins, 97 losses), 8 unresolved participation, 1 unresolved stats, 7 pending at pinned cutoff. Official 41–62 (39.81%), flagged 37–35 (51.39%). No resolved pushes or voids. These are selected-card results, not all player forecasts. Official Brier 0.28843, binary log loss 0.77216. Market comparison not yet calculated. Missing participation remains unresolved, not a loss or void. Source hashes, category-level metrics and limitations preserved in BASELINE_RUN_49309410360.json. Phase 0.1 still open.
