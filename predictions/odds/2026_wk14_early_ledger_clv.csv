@@ -16,7 +16,7 @@ Jacoby Brissett,rush_yds,OVER,3.5,-107.0,0.5169,,,,,0.2201
 Bijan Robinson,rec_yds,UNDER,27.5,-109.0,0.5215,,,,,0.215
 Woody Marks,rec,UNDER,2.5,-121.0,0.5475,,,,,0.2076
 Tee Higgins,rec,UNDER,4.5,-132.0,0.569,,,,,0.2065
-Josh Jacobs,rush_yds,UNDER,57.5,-114.0,0.5327,,,54.5,3.0,0.2046
+Josh Jacobs,rush_yds,UNDER,57.5,-114.0,0.5327,,,53.5,4.0,0.2046
 Kyren Williams,rec,OVER,2.5,-113.0,0.5305,,,,,0.2042
 Shedeur Sanders,pass_yds,UNDER,199.5,-111.0,0.5261,,,,,0.2033
 Drake London,rec_yds,UNDER,70.5,-114.0,0.5327,,,,,0.2017
@@ -75,7 +75,7 @@ Rome Odunze,rec,UNDER,3.5,104.0,0.4902,,,,,0.122
 Mason Rudolph,pass_att,OVER,29.5,-130.0,0.5652,,,,,0.1205
 Mike Gesicki,rec_yds,UNDER,21.5,-114.0,0.5327,,,,,0.1203
 Cam Ward,rush_yds,UNDER,17.5,-112.0,0.5283,,,,,0.1182
-Josh Allen,rush_yds,UNDER,30.5,-114.0,0.5327,,,31.5,-1.0,0.1181
+Josh Allen,rush_yds,UNDER,30.5,-114.0,0.5327,0.5,-0.0327,30.5,-0.0,0.1181
 Anthony Richardson Sr.,pass_att,OVER,27.5,-106.0,0.5146,,,,,0.1181
 Rome Odunze,rec_yds,UNDER,55.5,-111.0,0.5261,,,,,0.1169
 Xavier Smith,rec_yds,OVER,5.5,-114.0,0.5327,,,,,0.1165
