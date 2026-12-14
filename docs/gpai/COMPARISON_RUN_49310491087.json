@@ -1,0 +1,778 @@
+{
+  "run": 49310491087,
+  "job": 151726417350,
+  "market": {
+    "archive_commit": "6cf2306cc2c4ab4328e8cd68f106dfcde6a9073e",
+    "odds_sha256": "7828594224ae2d5f78f40ab2dbe8ceac5ed8c5e5876160b6abdd72cd6bbd1661",
+    "all": {
+      "rows": 191,
+      "match_status": {
+        "matched": 181,
+        "opposite_quote_missing": 8,
+        "atd_excluded": 2
+      },
+      "resolved_matched": 165,
+      "model": {
+        "brier": 0.2854734647878788,
+        "log_loss": 0.7720816114508507
+      },
+      "market": {
+        "brier": 0.23998719744002528,
+        "log_loss": 0.6728528831312323
+      }
+    },
+    "by_card": {
+      "flagged": {
+        "rows": 76,
+        "match_status": {
+          "matched": 71,
+          "opposite_quote_missing": 4,
+          "atd_excluded": 1
+        },
+        "resolved_matched": 67,
+        "model": {
+          "brier": 0.2740778117910448,
+          "log_loss": 0.7568657694507891
+        },
+        "market": {
+          "brier": 0.2426766647751784,
+          "log_loss": 0.6782414638953657
+        }
+      },
+      "official": {
+        "rows": 115,
+        "match_status": {
+          "matched": 110,
+          "opposite_quote_missing": 4,
+          "atd_excluded": 1
+        },
+        "resolved_matched": 98,
+        "model": {
+          "brier": 0.2932643704081633,
+          "log_loss": 0.7824842789406887
+        },
+        "market": {
+          "brier": 0.2381484799761961,
+          "log_loss": 0.6691688534251412
+        }
+      }
+    },
+    "by_card_stat": {
+      "flagged:atd": {
+        "rows": 1,
+        "match_status": {
+          "atd_excluded": 1
+        },
+        "resolved_matched": 0
+      },
+      "flagged:cmp": {
+        "rows": 6,
+        "match_status": {
+          "matched": 6
+        },
+        "resolved_matched": 5,
+        "model": {
+          "brier": 0.21721967600000003,
+          "log_loss": 0.6200306907746452
+        },
+        "market": {
+          "brier": 0.2596122793765724,
+          "log_loss": 0.7124050727191038
+        }
+      },
+      "flagged:pass_att": {
+        "rows": 7,
+        "match_status": {
+          "matched": 7
+        },
+        "resolved_matched": 6,
+        "model": {
+          "brier": 0.138903625,
+          "log_loss": 0.46504494001776203
+        },
+        "market": {
+          "brier": 0.2585946015258316,
+          "log_loss": 0.7103413705744184
+        }
+      },
+      "flagged:pass_yds": {
+        "rows": 7,
+        "match_status": {
+          "matched": 7
+        },
+        "resolved_matched": 6,
+        "model": {
+          "brier": 0.3105718766666666,
+          "log_loss": 0.8216394612609039
+        },
+        "market": {
+          "brier": 0.2485990339381986,
+          "log_loss": 0.6903452318858356
+        }
+      },
+      "flagged:rec": {
+        "rows": 20,
+        "match_status": {
+          "matched": 20
+        },
+        "resolved_matched": 19,
+        "model": {
+          "brier": 0.26129634210526315,
+          "log_loss": 0.7444224343777052
+        },
+        "market": {
+          "brier": 0.21904770076315613,
+          "log_loss": 0.6303185637353224
+        }
+      },
+      "flagged:rec_yds": {
+        "rows": 20,
+        "match_status": {
+          "matched": 18,
+          "opposite_quote_missing": 2
+        },
+        "resolved_matched": 18,
+        "model": {
+          "brier": 0.31577253166666663,
+          "log_loss": 0.8377472091268744
+        },
+        "market": {
+          "brier": 0.25007947740996495,
+          "log_loss": 0.6933061137606423
+        }
+      },
+      "flagged:rush_yds": {
+        "rows": 15,
+        "match_status": {
+          "matched": 13,
+          "opposite_quote_missing": 2
+        },
+        "resolved_matched": 13,
+        "model": {
+          "brier": 0.3024404561538462,
+          "log_loss": 0.8204823595536551
+        },
+        "market": {
+          "brier": 0.2503674171069675,
+          "log_loss": 0.6938823341515205
+        }
+      },
+      "official:atd": {
+        "rows": 1,
+        "match_status": {
+          "atd_excluded": 1
+        },
+        "resolved_matched": 0
+      },
+      "official:cmp": {
+        "rows": 10,
+        "match_status": {
+          "matched": 9,
+          "opposite_quote_missing": 1
+        },
+        "resolved_matched": 9,
+        "model": {
+          "brier": 0.29348442,
+          "log_loss": 0.7852702235128662
+        },
+        "market": {
+          "brier": 0.25480372619012037,
+          "log_loss": 0.7027683674996557
+        }
+      },
+      "official:pass_att": {
+        "rows": 4,
+        "match_status": {
+          "matched": 3,
+          "opposite_quote_missing": 1
+        },
+        "resolved_matched": 3,
+        "model": {
+          "brier": 0.33291227333333334,
+          "log_loss": 0.8680402428160542
+        },
+        "market": {
+          "brier": 0.24259469815406995,
+          "log_loss": 0.678325093095305
+        }
+      },
+      "official:pass_yds": {
+        "rows": 8,
+        "match_status": {
+          "matched": 7,
+          "opposite_quote_missing": 1
+        },
+        "resolved_matched": 7,
+        "model": {
+          "brier": 0.1998367085714286,
+          "log_loss": 0.5891589539173776
+        },
+        "market": {
+          "brier": 0.24909937896027048,
+          "log_loss": 0.6913459278408748
+        }
+      },
+      "official:rec": {
+        "rows": 39,
+        "match_status": {
+          "matched": 39
+        },
+        "resolved_matched": 34,
+        "model": {
+          "brier": 0.27147340176470586,
+          "log_loss": 0.7349857909360885
+        },
+        "market": {
+          "brier": 0.21573515286037917,
+          "log_loss": 0.623821370647533
+        }
+      },
+      "official:rec_yds": {
+        "rows": 30,
+        "match_status": {
+          "matched": 30
+        },
+        "resolved_matched": 26,
+        "model": {
+          "brier": 0.33805239499999995,
+          "log_loss": 0.8767772713254242
+        },
+        "market": {
+          "brier": 0.24944552439585427,
+          "log_loss": 0.6920381381454683
+        }
+      },
+      "official:rush_yds": {
+        "rows": 23,
+        "match_status": {
+          "matched": 22,
+          "opposite_quote_missing": 1
+        },
+        "resolved_matched": 19,
+        "model": {
+          "brier": 0.29902614789473686,
+          "log_loss": 0.7948456827586244
+        },
+        "market": {
+          "brier": 0.2501715222751014,
+          "log_loss": 0.6934903873787683
+        }
+      }
+    },
+    "limitations": "Selected frozen half-point non-ATD rows only. Exact paired prices; missing or ambiguous matches are excluded. Binary scores on identical resolved rows."
+  },
+  "vintage": {
+    "archive_commit": "6cf2306cc2c4ab4328e8cd68f106dfcde6a9073e",
+    "generated_utc": "2026-12-09T19:16:30+00:00",
+    "report_sha256": "d5216523b17acfc0017b2c9e2b7a2554d94adf69b67afa775b372cc7787d0804",
+    "by_stat": {
+      "carries": {
+        "rows": 124,
+        "statuses": {
+          "eligible": 91,
+          "unresolved_participation": 14,
+          "pending_game": 9,
+          "zero_offensive_snaps": 8,
+          "unresolved_stats": 2
+        },
+        "p10": {
+          "n": 91,
+          "below": 0.054945054945054944,
+          "equal": 0.08791208791208792,
+          "above": 0.8571428571428571,
+          "at_least": 0.945054945054945,
+          "zero_thresholds": 23,
+          "nonzero_n": 68,
+          "nonzero_at_least": 0.9264705882352942
+        },
+        "p20": {
+          "n": 91,
+          "below": 0.0989010989010989,
+          "equal": 0.08791208791208792,
+          "above": 0.8131868131868132,
+          "at_least": 0.9010989010989011,
+          "zero_thresholds": 15,
+          "nonzero_n": 76,
+          "nonzero_at_least": 0.881578947368421
+        },
+        "p25_interpolated": {
+          "n": 91,
+          "below": 0.13186813186813187,
+          "equal": 0.08791208791208792,
+          "above": 0.7802197802197802,
+          "at_least": 0.8681318681318682,
+          "zero_thresholds": 11,
+          "nonzero_n": 80,
+          "nonzero_at_least": 0.85
+        },
+        "p50": {
+          "n": 91,
+          "below": 0.3516483516483517,
+          "equal": 0.13186813186813187,
+          "above": 0.5164835164835165,
+          "at_least": 0.6483516483516484,
+          "zero_thresholds": 1,
+          "nonzero_n": 90,
+          "nonzero_at_least": 0.6444444444444445
+        },
+        "median_mae": 3.208791208791209
+      },
+      "cmp": {
+        "rows": 30,
+        "statuses": {
+          "eligible": 27,
+          "pending_game": 2,
+          "unresolved_participation": 1
+        },
+        "p10": {
+          "n": 27,
+          "below": 0.037037037037037035,
+          "equal": 0.037037037037037035,
+          "above": 0.9259259259259259,
+          "at_least": 0.9629629629629629,
+          "zero_thresholds": 0,
+          "nonzero_n": 27,
+          "nonzero_at_least": 0.9629629629629629
+        },
+        "p20": {
+          "n": 27,
+          "below": 0.14814814814814814,
+          "equal": 0,
+          "above": 0.8518518518518519,
+          "at_least": 0.8518518518518519,
+          "zero_thresholds": 0,
+          "nonzero_n": 27,
+          "nonzero_at_least": 0.8518518518518519
+        },
+        "p25_interpolated": {
+          "n": 27,
+          "below": 0.14814814814814814,
+          "equal": 0.037037037037037035,
+          "above": 0.8148148148148148,
+          "at_least": 0.8518518518518519,
+          "zero_thresholds": 0,
+          "nonzero_n": 27,
+          "nonzero_at_least": 0.8518518518518519
+        },
+        "p50": {
+          "n": 27,
+          "below": 0.4444444444444444,
+          "equal": 0.07407407407407407,
+          "above": 0.48148148148148145,
+          "at_least": 0.5555555555555556,
+          "zero_thresholds": 0,
+          "nonzero_n": 27,
+          "nonzero_at_least": 0.5555555555555556
+        },
+        "median_mae": 4.555555555555555
+      },
+      "int": {
+        "rows": 30,
+        "statuses": {
+          "eligible": 27,
+          "pending_game": 2,
+          "unresolved_participation": 1
+        },
+        "p10": {
+          "n": 27,
+          "below": 0,
+          "equal": 0.5185185185185185,
+          "above": 0.48148148148148145,
+          "at_least": 1,
+          "zero_thresholds": 27,
+          "nonzero_n": 0,
+          "nonzero_at_least": null
+        },
+        "p20": {
+          "n": 27,
+          "below": 0.037037037037037035,
+          "equal": 0.48148148148148145,
+          "above": 0.48148148148148145,
+          "at_least": 0.9629629629629629,
+          "zero_thresholds": 26,
+          "nonzero_n": 1,
+          "nonzero_at_least": 0
+        },
+        "p25_interpolated": {
+          "n": 27,
+          "below": 0.07407407407407407,
+          "equal": 0.4444444444444444,
+          "above": 0.48148148148148145,
+          "at_least": 0.9259259259259259,
+          "zero_thresholds": 25,
+          "nonzero_n": 2,
+          "nonzero_at_least": 0
+        },
+        "p50": {
+          "n": 27,
+          "below": 0.2962962962962963,
+          "equal": 0.37037037037037035,
+          "above": 0.3333333333333333,
+          "at_least": 0.7037037037037037,
+          "zero_thresholds": 11,
+          "nonzero_n": 16,
+          "nonzero_at_least": 0.5
+        },
+        "median_mae": 0.7037037037037037
+      },
+      "pass_att": {
+        "rows": 30,
+        "statuses": {
+          "eligible": 27,
+          "pending_game": 2,
+          "unresolved_participation": 1
+        },
+        "p10": {
+          "n": 27,
+          "below": 0.1111111111111111,
+          "equal": 0,
+          "above": 0.8888888888888888,
+          "at_least": 0.8888888888888888,
+          "zero_thresholds": 0,
+          "nonzero_n": 27,
+          "nonzero_at_least": 0.8888888888888888
+        },
+        "p20": {
+          "n": 27,
+          "below": 0.1111111111111111,
+          "equal": 0,
+          "above": 0.8888888888888888,
+          "at_least": 0.8888888888888888,
+          "zero_thresholds": 0,
+          "nonzero_n": 27,
+          "nonzero_at_least": 0.8888888888888888
+        },
+        "p25_interpolated": {
+          "n": 27,
+          "below": 0.1111111111111111,
+          "equal": 0.037037037037037035,
+          "above": 0.8518518518518519,
+          "at_least": 0.8888888888888888,
+          "zero_thresholds": 0,
+          "nonzero_n": 27,
+          "nonzero_at_least": 0.8888888888888888
+        },
+        "p50": {
+          "n": 27,
+          "below": 0.37037037037037035,
+          "equal": 0.1111111111111111,
+          "above": 0.5185185185185185,
+          "at_least": 0.6296296296296297,
+          "zero_thresholds": 0,
+          "nonzero_n": 27,
+          "nonzero_at_least": 0.6296296296296297
+        },
+        "median_mae": 5.555555555555555
+      },
+      "pass_td": {
+        "rows": 30,
+        "statuses": {
+          "eligible": 27,
+          "pending_game": 2,
+          "unresolved_participation": 1
+        },
+        "p10": {
+          "n": 27,
+          "below": 0,
+          "equal": 0.2222222222222222,
+          "above": 0.7777777777777778,
+          "at_least": 1,
+          "zero_thresholds": 26,
+          "nonzero_n": 1,
+          "nonzero_at_least": 1
+        },
+        "p20": {
+          "n": 27,
+          "below": 0.037037037037037035,
+          "equal": 0.18518518518518517,
+          "above": 0.7777777777777778,
+          "at_least": 0.9629629629629629,
+          "zero_thresholds": 24,
+          "nonzero_n": 3,
+          "nonzero_at_least": 0.6666666666666666
+        },
+        "p25_interpolated": {
+          "n": 27,
+          "below": 0.18518518518518517,
+          "equal": 0.1111111111111111,
+          "above": 0.7037037037037037,
+          "at_least": 0.8148148148148148,
+          "zero_thresholds": 9,
+          "nonzero_n": 18,
+          "nonzero_at_least": 0.7222222222222222
+        },
+        "p50": {
+          "n": 27,
+          "below": 0.2222222222222222,
+          "equal": 0.25925925925925924,
+          "above": 0.5185185185185185,
+          "at_least": 0.7777777777777778,
+          "zero_thresholds": 2,
+          "nonzero_n": 25,
+          "nonzero_at_least": 0.76
+        },
+        "median_mae": 1.2592592592592593
+      },
+      "pass_yds": {
+        "rows": 30,
+        "statuses": {
+          "eligible": 27,
+          "pending_game": 2,
+          "unresolved_participation": 1
+        },
+        "p10": {
+          "n": 27,
+          "below": 0.07407407407407407,
+          "equal": 0,
+          "above": 0.9259259259259259,
+          "at_least": 0.9259259259259259,
+          "zero_thresholds": 0,
+          "nonzero_n": 27,
+          "nonzero_at_least": 0.9259259259259259
+        },
+        "p20": {
+          "n": 27,
+          "below": 0.07407407407407407,
+          "equal": 0,
+          "above": 0.9259259259259259,
+          "at_least": 0.9259259259259259,
+          "zero_thresholds": 0,
+          "nonzero_n": 27,
+          "nonzero_at_least": 0.9259259259259259
+        },
+        "p25_interpolated": {
+          "n": 27,
+          "below": 0.07407407407407407,
+          "equal": 0,
+          "above": 0.9259259259259259,
+          "at_least": 0.9259259259259259,
+          "zero_thresholds": 0,
+          "nonzero_n": 27,
+          "nonzero_at_least": 0.9259259259259259
+        },
+        "p50": {
+          "n": 27,
+          "below": 0.2962962962962963,
+          "equal": 0,
+          "above": 0.7037037037037037,
+          "at_least": 0.7037037037037037,
+          "zero_thresholds": 0,
+          "nonzero_n": 27,
+          "nonzero_at_least": 0.7037037037037037
+        },
+        "median_mae": 56.84444444444444
+      },
+      "rec": {
+        "rows": 293,
+        "statuses": {
+          "eligible": 221,
+          "unresolved_participation": 30,
+          "pending_game": 22,
+          "unresolved_stats": 16,
+          "zero_offensive_snaps": 4
+        },
+        "p10": {
+          "n": 221,
+          "below": 0.01809954751131222,
+          "equal": 0.18552036199095023,
+          "above": 0.7963800904977375,
+          "at_least": 0.9819004524886877,
+          "zero_thresholds": 140,
+          "nonzero_n": 81,
+          "nonzero_at_least": 0.9506172839506173
+        },
+        "p20": {
+          "n": 221,
+          "below": 0.06334841628959276,
+          "equal": 0.19457013574660634,
+          "above": 0.7420814479638009,
+          "at_least": 0.9366515837104072,
+          "zero_thresholds": 93,
+          "nonzero_n": 128,
+          "nonzero_at_least": 0.890625
+        },
+        "p25_interpolated": {
+          "n": 221,
+          "below": 0.08144796380090498,
+          "equal": 0.20361990950226244,
+          "above": 0.7149321266968326,
+          "at_least": 0.918552036199095,
+          "zero_thresholds": 75,
+          "nonzero_n": 146,
+          "nonzero_at_least": 0.8767123287671232
+        },
+        "p50": {
+          "n": 221,
+          "below": 0.24434389140271492,
+          "equal": 0.2986425339366516,
+          "above": 0.45701357466063347,
+          "at_least": 0.755656108597285,
+          "zero_thresholds": 31,
+          "nonzero_n": 190,
+          "nonzero_at_least": 0.7157894736842105
+        },
+        "median_mae": 1.2805429864253393
+      },
+      "rec_yds": {
+        "rows": 290,
+        "statuses": {
+          "eligible": 218,
+          "unresolved_participation": 31,
+          "pending_game": 22,
+          "unresolved_stats": 15,
+          "zero_offensive_snaps": 4
+        },
+        "p10": {
+          "n": 218,
+          "below": 0.01834862385321101,
+          "equal": 0.1743119266055046,
+          "above": 0.8073394495412844,
+          "at_least": 0.981651376146789,
+          "zero_thresholds": 146,
+          "nonzero_n": 72,
+          "nonzero_at_least": 0.9444444444444444
+        },
+        "p20": {
+          "n": 218,
+          "below": 0.0779816513761468,
+          "equal": 0.14220183486238533,
+          "above": 0.7798165137614679,
+          "at_least": 0.9220183486238532,
+          "zero_thresholds": 98,
+          "nonzero_n": 120,
+          "nonzero_at_least": 0.8583333333333333
+        },
+        "p25_interpolated": {
+          "n": 218,
+          "below": 0.12385321100917432,
+          "equal": 0.12385321100917432,
+          "above": 0.7522935779816514,
+          "at_least": 0.8761467889908257,
+          "zero_thresholds": 82,
+          "nonzero_n": 136,
+          "nonzero_at_least": 0.8014705882352942
+        },
+        "p50": {
+          "n": 218,
+          "below": 0.3532110091743119,
+          "equal": 0.0779816513761468,
+          "above": 0.5688073394495413,
+          "at_least": 0.6467889908256881,
+          "zero_thresholds": 30,
+          "nonzero_n": 188,
+          "nonzero_at_least": 0.5904255319148937
+        },
+        "median_mae": 17.98440366972477
+      },
+      "rush_yds": {
+        "rows": 131,
+        "statuses": {
+          "eligible": 99,
+          "unresolved_participation": 14,
+          "zero_offensive_snaps": 8,
+          "pending_game": 8,
+          "unresolved_stats": 2
+        },
+        "p10": {
+          "n": 99,
+          "below": 0.08080808080808081,
+          "equal": 0.12121212121212122,
+          "above": 0.797979797979798,
+          "at_least": 0.9191919191919192,
+          "zero_thresholds": 42,
+          "nonzero_n": 57,
+          "nonzero_at_least": 0.9122807017543859
+        },
+        "p20": {
+          "n": 99,
+          "below": 0.16161616161616163,
+          "equal": 0.12121212121212122,
+          "above": 0.7171717171717171,
+          "at_least": 0.8383838383838383,
+          "zero_thresholds": 30,
+          "nonzero_n": 69,
+          "nonzero_at_least": 0.8405797101449275
+        },
+        "p25_interpolated": {
+          "n": 99,
+          "below": 0.21212121212121213,
+          "equal": 0.10101010101010101,
+          "above": 0.6868686868686869,
+          "at_least": 0.7878787878787878,
+          "zero_thresholds": 27,
+          "nonzero_n": 72,
+          "nonzero_at_least": 0.7638888888888888
+        },
+        "p50": {
+          "n": 99,
+          "below": 0.40404040404040403,
+          "equal": 0.030303030303030304,
+          "above": 0.5656565656565656,
+          "at_least": 0.5959595959595959,
+          "zero_thresholds": 8,
+          "nonzero_n": 91,
+          "nonzero_at_least": 0.5824175824175825
+        },
+        "median_mae": 18.07171717171717
+      },
+      "tackles": {
+        "rows": 380,
+        "statuses": {
+          "unsupported_stat": 380
+        }
+      },
+      "targets": {
+        "rows": 302,
+        "statuses": {
+          "eligible": 225,
+          "unresolved_participation": 34,
+          "pending_game": 22,
+          "unresolved_stats": 17,
+          "zero_offensive_snaps": 4
+        },
+        "p10": {
+          "n": 225,
+          "below": 0.022222222222222223,
+          "equal": 0.11555555555555555,
+          "above": 0.8622222222222222,
+          "at_least": 0.9777777777777777,
+          "zero_thresholds": 106,
+          "nonzero_n": 119,
+          "nonzero_at_least": 0.957983193277311
+        },
+        "p20": {
+          "n": 225,
+          "below": 0.06222222222222222,
+          "equal": 0.17333333333333334,
+          "above": 0.7644444444444445,
+          "at_least": 0.9377777777777778,
+          "zero_thresholds": 67,
+          "nonzero_n": 158,
+          "nonzero_at_least": 0.9113924050632911
+        },
+        "p25_interpolated": {
+          "n": 225,
+          "below": 0.10222222222222223,
+          "equal": 0.16444444444444445,
+          "above": 0.7333333333333333,
+          "at_least": 0.8977777777777778,
+          "zero_thresholds": 52,
+          "nonzero_n": 173,
+          "nonzero_at_least": 0.8670520231213873
+        },
+        "p50": {
+          "n": 225,
+          "below": 0.29333333333333333,
+          "equal": 0.20444444444444446,
+          "above": 0.5022222222222222,
+          "at_least": 0.7066666666666667,
+          "zero_thresholds": 22,
+          "nonzero_n": 203,
+          "nonzero_at_least": 0.6748768472906403
+        },
+        "median_mae": 1.711111111111111
+      }
+    },
+    "limitations": "Separate later pregame vintage, not original card. P25 linearly interpolated from P24/P26. Conditional on verified offensive participation, exported candidate pool only; tackles excluded; missing records are not zeros."
+  }
+}
