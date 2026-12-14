@@ -1,0 +1,45 @@
+# Gridiron Player AI — Phase 0.1 research freeze
+
+Status: architecture approved; baseline qualification incomplete. Research-only branch. No production model or workflow changes.
+
+## Charter
+GPAI must forecast individual performance under the actual pregame circumstances of each game and produce calibrated probabilities of exceeding, falling below, or pushing a verified market line. Primary objectives are statistical accuracy, workload accuracy, full distribution quality and market probability accuracy relative to Gridiron and timestamp-matched no-vig market benchmarks. No guarantee of profitability. New required data/API budget: $0.
+
+Approved architecture: Option D, independent player intelligence plus shared game scenarios and eventual play-level reconciliation, staged through isolated shadow forecasts. Existing Gridiron production remains authoritative. New models require owner approval and prospective qualification before promotion.
+
+## Baseline provenance
+- Reference commit: 62518820b87d40e5f84dfda37dd15faf71db95ae.
+- First committed Week 14 ledger: 6cf2306cc2c4ab4328e8cd68f106dfcde6a9073e (2026-12-09 19:30:58 UTC).
+- Official/flagged classification committed before kickoff: 77db2f5af4cc6d982453768f65dd39062503e88c.
+- Frozen card odds capture: 2026-12-09 14:26:01.504445 UTC.
+- Audited ledger: 191 picks, 115 official, 76 flagged, no recorded results at reference commit.
+- 14 of 15 games complete at reference commit. Early card: winner 9-5; ATS 11-2 with one no selection; totals 4-10. Margin MAE 9.3286 (market 10.4286); total MAE 14.5286 (market 12.8571). Based on recorded game scores, not independent gamebook verification.
+- Earliest committed full props report at first ledger commit: generated 19:16:30 UTC, 1,670 prop rows, 49 percentile entries per row. All 189 non-ATD ledger rows match game/player/stat keys, but only 140 match the frozen median exactly; 49 differ. Therefore do not use that report as the exact original distribution for the 14:26 card. It is a separately labeled pregame vintage. P25 is not directly exported (2-point quantile grid); interpolation must be labeled. Never reconstruct unavailable original joint outcomes.
+- BUF-GB final checkpoint: 7170f05468b104f4514da1d4bf14006bbf75fc81 / predictions/checkpoints/2026_14_BUF_GB/20261213T220340793071Z. Generated 22:03:40 UTC, scheduled kickoff 01:20 UTC next day; 10,000 simulations.
+
+## Permanent diagnostic registry
+| ID | Risk | Evidence / required gate |
+|---|---|---|
+| D001 | Unavailable-player fallback | sim.py pick_rusher/pick_target retry six times then can select unavailable player; mask and normalize; zero violations |
+| D002 | Lossy quantile probabilities | props.py p_over approximates empirical outcomes; retain empirical distribution |
+| D003 | Joint probability preservation | report.py _aligned can preserve indices internally; archive explicit scenario identifiers |
+| D004 | Missing participation treated as void | ledger_week.py _grade_file; missing and ambiguous data must remain unresolved |
+| D005 | Incomplete player pools | forecast.py usage builds pools from historical touches; independently enumerate eligible players |
+| D006 | Report-level correction | report.py MEDIAN_FIX scales some counts and yards after simulation; distinguish raw and calibrated outputs; reconcile |
+| D007 | Fixed role uncertainty | sim.py ROLE_K/ROLE_K_T/P_EXIT; benchmark conditional uncertainty |
+| D008 | Historical data availability | audit each source, event time, publish time, retrieval time and decision cutoff |
+| D009 | Push probability | odds.py prob_side computes under as 1-over; synthetic all-five-receptions at line five gives raw under 100% instead of push 100% |
+| D010 | Future roster fallback | forecast.py usage fallback takes team maximum roster week; synthetic missing week 6 with weeks 5 and 7 picks 7 |
+| D011 | Aggregation loses alignment | forecast.py summarize appends missing rows as trailing zeros; synthetic [1,missing,4] becomes [1,4,0], rather than [1,0,4] |
+
+D009–D011 reproduced with isolated extracted logic in Python; not whole-engine regression execution. Source-level risks are not claims of measured live-game impact.
+
+## Phase 0.1 remaining gates
+1. Run pinned regression suite in isolated checkout; record environment and results.
+2. Grade original card against independent player stats and snap data; retain unresolved records and reconcile disputed outcomes with official gamebooks. Frozen source never rewritten.
+3. Grade separate, timestamp-qualified percentile vintage, identify zero floors, ties and missing participation. Original card percentile attainment remains unavailable unless exact contemporaneous archive is found.
+4. Pair early market quotes by event, player identity, book, stat, line, timestamp and opposing side, excluding ambiguous matches. Evaluate both model and no-vig market on identical resolved rows; push and void treatment explicit. Selected card is not a representative full market universe.
+5. Freeze benchmark and research plan; no new forecasting model until Phase 1 approval.
+
+## Roadmap
+1 data/identity; 2 evaluation; 3 availability and roles; 4 QB; 5 RB; 6 WR/TE; 7 matchup research; 8 distributions; 9 reconciliation; 10 prospective shadow; 11 site; 12 qualification. Preserve chronological data partitions, registered experiments, same-cutoff comparisons, and game-clustered uncertainty. Proposed promotion gates: workload MAE >=3% improvement, production MAE >=2% improvement, better proper probability/distribution scores, no accounting/timing violations; minimum prospective pilot qualification proposal 8 weeks, 100 games, 5,000 player-stat observations subject to power analysis. No thresholds adjusted after observing results.
