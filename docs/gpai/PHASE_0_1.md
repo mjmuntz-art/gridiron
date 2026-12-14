@@ -49,3 +49,9 @@ D009–D011 reproduced with isolated extracted logic in Python; not whole-engine
 Source: https://github.com/mjmuntz-art/gridiron/actions/runs/49309410360/job/151722600658
 
 14 original regression tests passed; 8 grading self-checks passed. 191 frozen rows, 175 resolved (78 wins, 97 losses), 8 unresolved participation, 1 unresolved stats, 7 pending at pinned cutoff. Official 41–62 (39.81%), flagged 37–35 (51.39%). No resolved pushes or voids. These are selected-card results, not all player forecasts. Official Brier 0.28843, binary log loss 0.77216. Market comparison not yet calculated. Missing participation remains unresolved, not a loss or void. Source hashes, category-level metrics and limitations preserved in BASELINE_RUN_49309410360.json. Phase 0.1 still open.
+
+## Verified comparison run 49310491087
+
+Source: https://github.com/mjmuntz-art/gridiron/actions/runs/49310491087/job/151726417350
+
+14 regression, 8 grading and 5 market checks passed. 181 matched quotes, 8 missing opposite quotes, 2 ATD exclusions; 165 resolved matched rows. Model Brier 0.28547346 vs market 0.23998720; log loss 0.77208161 vs 0.67285288. Official matched n=98, Brier 0.29326437 vs 0.23814848. Separate vintage results including ties, zero floors, exclusions and source hashes preserved in COMPARISON_RUN_49310491087.json. P25 interpolated; no claim about original card quantiles. CLV warning (missing early pointer) is distinct from exact archived early-price comparison. Remaining gate: reconcile nine unresolved original rows against independent gamebooks, review matching identity and cutoff integrity, then freeze benchmark. No phase advancement yet.
