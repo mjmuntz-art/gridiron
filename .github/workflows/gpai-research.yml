@@ -1,0 +1,97 @@
+name: GPAI Research and Validation
+
+# Branch-only bootstrap: workflow_dispatch UI requires a default-branch workflow.
+# No schedule, production trigger, API secrets, deployment, or write access.
+on:
+  push:
+    branches:
+      - 'gpai/phase-0.1'
+    paths:
+      - '.github/workflows/gpai-research.yml'
+      - 'research/gpai/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gpai-phase01-research
+  cancel-in-progress: false
+
+jobs:
+  baseline:
+    if: github.ref == 'refs/heads/gpai/phase-0.1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Check out isolated research branch
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Prepare audit directory
+        run: mkdir -p "$RUNNER_TEMP/gpai-audit"
+      - name: Install pinned existing dependencies
+        run: |
+          set -o pipefail
+          python -m pip install -r requirements.txt 2>&1 | tee "$RUNNER_TEMP/gpai-audit/install.log"
+          python --version > "$RUNNER_TEMP/gpai-audit/environment.txt"
+          python -m pip freeze >> "$RUNNER_TEMP/gpai-audit/environment.txt"
+          git rev-parse HEAD >> "$RUNNER_TEMP/gpai-audit/environment.txt"
+          git cat-file -e 62518820b87d40e5f84dfda37dd15faf71db95ae^{commit}
+      - name: Compile and run existing regression suite
+        id: regression
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          python -m compileall -q scripts gridiron tests research/gpai
+          python -m unittest discover -s tests -v 2>&1 | tee "$RUNNER_TEMP/gpai-audit/regression.log"
+      - name: Run grading self-tests
+        id: selftest
+        run: |
+          set -o pipefail
+          python research/gpai/phase01_grade.py --self-test 2>&1 | tee "$RUNNER_TEMP/gpai-audit/selftest.log"
+      - name: Grade frozen Week 14 card
+        id: grading
+        run: |
+          set -o pipefail
+          python research/gpai/phase01_grade.py --repo "$GITHUB_WORKSPACE" --output "$RUNNER_TEMP/gpai-audit/results" 2>&1 | tee "$RUNNER_TEMP/gpai-audit/grading.log"
+      - name: Record step outcomes
+        if: always()
+        env:
+          REGRESSION: ${{ steps.regression.outcome }}
+          SELFTEST: ${{ steps.selftest.outcome }}
+          GRADING: ${{ steps.grading.outcome }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/gpai-audit"
+          printf 'Regression: %s\nSelf-test: %s\nGrading: %s\n' "$REGRESSION" "$SELFTEST" "$GRADING" | tee "$RUNNER_TEMP/gpai-audit/status.txt" >> "$GITHUB_STEP_SUMMARY"
+          if [ -f "$RUNNER_TEMP/gpai-audit/results/summary.json" ]; then
+            printf '\n<details><summary>Baseline summary JSON</summary>\n\n```json\n' >> "$GITHUB_STEP_SUMMARY"
+            cat "$RUNNER_TEMP/gpai-audit/results/summary.json" >> "$GITHUB_STEP_SUMMARY"
+            printf '\n```\n</details>\n' >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Preserve audit results and logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gpai-phase01-audit-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/gpai-audit/*.log
+            ${{ runner.temp }}/gpai-audit/*.txt
+            ${{ runner.temp }}/gpai-audit/results/*.csv
+            ${{ runner.temp }}/gpai-audit/results/*.json
+          retention-days: 14
+          if-no-files-found: warn
+      - name: Require regression success
+        if: always()
+        env:
+          REGRESSION: ${{ steps.regression.outcome }}
+          SELFTEST: ${{ steps.selftest.outcome }}
+          GRADING: ${{ steps.grading.outcome }}
+        run: |
+          test "$REGRESSION" = success
+          test "$SELFTEST" = success
+          test "$GRADING" = success
