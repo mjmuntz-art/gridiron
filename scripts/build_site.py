@@ -562,14 +562,60 @@ def record_card(C):
     return f'<div id="record" class="card hot" style="display:flex;flex-direction:column;gap:14px"><h2 class="cond" style="font-size:30px">SEASON RECORD</h2><div class="g2">{t}</div></div>'
 
 
+def weekly_header(C):
+    """Render all matchups once; the browser controls rotation without rerunning forecasts."""
+    finals = {}
+    if not C.games_led.empty:
+        for r in C.games_led.itertuples():
+            if pd.notna(r.home_score) and pd.notna(r.away_score):
+                finals[r.game_id] = (int(r.away_score), int(r.home_score))
+    panels, ticker = [], []
+    for i, g in enumerate(C.slate):
+        gid = g["game_id"]
+        final = finals.get(gid)
+        label = f"{g['away']} @ {g['home']}"
+        status = f"Final {final[0]}–{final[1]}" if final else ct_time(g["kickoff"])
+        kick = g.get("scheduled_kickoff_utc") or ""
+        if not kick:
+            try:
+                kick = pd.Timestamp(g["kickoff"]).tz_localize("America/New_York").tz_convert("UTC").isoformat()
+            except (ValueError, TypeError):
+                kick = ""
+        spread = g.get("vegas_spread_home")
+        edge = abs(g["proj_margin"] - spread) if spread is not None and pd.notna(spread) else ""
+        upset = spread is not None and pd.notna(spread) and g["proj_margin"] * spread < 0
+        stamp = g.get("forecast_generated_at") or ""
+        panels.append(f'''<div class="feature-panel" data-game="{i}" data-kick="{E(str(kick))}" data-final="{int(final is not None)}"
+ data-label="{E(label)}" data-edge="{edge}" data-margin="{abs(g['proj_margin'])}" data-upset="{int(upset)}" data-stamp="{E(str(stamp))}" {'hidden' if i else ''}>
+<div class="feature-status"><span class="lbl">{E(status)}</span><span class="muted">Archived projection, not a live score</span></div>
+{scoreboard(C, g)}<a class="feature-link lbl" href="games/{E(gid)}.html">Full game page · SimCast · Props →</a></div>''')
+        ticker.append(f'''<button type="button" class="ticker-game" data-select="{i}" aria-pressed="{'true' if i == 0 else 'false'}">
+<span class="lbl">{E(status)}</span><strong>{E(label)}</strong><span class="muted">{E(f"{final[0]}–{final[1]}" if final else f"{g['away_pts']}–{g['home_pts']} projected")}</span></button>''')
+    return f'''<section id="weekly-center" class="weekly-center" aria-label="Weekly command center">
+<div class="secthead"><h1 class="cond" style="font-size:34px">WEEK {C.week} INTELLIGENCE</h1><span class="lbl" id="week-status">Forecast dashboard</span></div>
+<div class="week-metrics">
+<div class="tile"><span class="lbl">Games remaining</span><div class="led" id="week-remaining">—</div></div>
+<div class="tile"><span class="lbl">Next kickoff · CT</span><div class="week-value" id="week-next">—</div><span class="muted" id="week-countdown"></span></div>
+<div class="tile"><span class="lbl">Largest spread gap</span><div class="week-value" id="week-edge">—</div></div>
+<div class="tile"><span class="lbl">Closest forecast</span><div class="week-value" id="week-close">—</div></div>
+<div class="tile"><span class="lbl">Projected upsets</span><div class="week-value" id="week-upsets">—</div></div>
+<div class="tile"><span class="lbl">Latest forecast · CT</span><div class="week-value" id="week-update">—</div></div></div>
+<div class="week-ticker" aria-label="All weekly matchups">{''.join(ticker)}</div>
+<div class="feature-controls"><span class="lbl" id="feature-label">Featured matchup</span><div>
+<button type="button" id="feature-prev" aria-label="Previous matchup">‹</button>
+<button type="button" id="feature-play" aria-pressed="false">Pause rotation</button>
+<button type="button" id="feature-next" aria-label="Next matchup">›</button></div></div>
+{''.join(panels)}
+<noscript><p class="muted">Enable JavaScript for automatic matchup rotation and countdowns. All games remain available below.</p></noscript>
+<script src="assets/weekly.js" defer></script></section>'''
+
+
 def index_page(C):
     games = C.slate
     if not games:
         raise SystemExit("No games for this week in data/report. Run the projections first.")
-    feat = games[0]
-    body = f"""<section style="display:flex;flex-direction:column;gap:12px">{scoreboard(C, feat)}
-<div style="display:flex;justify-content:flex-end"><a class="lbl" href="games/{feat['game_id']}.html" style="color:var(--amber)">Full game page: SimCast, what-if, props →</a></div></section>
-<section id="slate" style="display:flex;flex-direction:column;gap:18px"><div class="secthead"><h1 class="cond" style="font-size:40px">WEEK {C.week} SLATE</h1>
+    body = f""" {weekly_header(C)}
+<section id="slate" style="display:flex;flex-direction:column;gap:18px"><div class="secthead"><h2 class="cond" style="font-size:40px">WEEK {C.week} SLATE</h2>
 <span class="lbl" style="font-size:13px">Tap a game for its scoreboard, SimCast and props</span></div>
 <div class="slate">{''.join(game_card(C, g, f"games/{g['game_id']}.html") for g in games)}</div></section>
 <section class="halves">{picks_card(C)}{record_card(C)}</section>"""
@@ -602,6 +648,7 @@ def build(season, week):
     (SITE / "assets" / "logos").mkdir(parents=True, exist_ok=True)
     shutil.copy(ROOT / "site_src" / "site.css", SITE / "assets" / "site.css")
     shutil.copy(ROOT / "site_src" / "box.js", SITE / "assets" / "box.js")
+    shutil.copy(ROOT / "site_src" / "weekly.js", SITE / "assets" / "weekly.js")
     shutil.copytree(ROOT / "site_src" / "brand", SITE / "assets" / "brand", dirs_exist_ok=True)
     (SITE / "index.html").write_text(index_page(C))
     for g in C.slate:
