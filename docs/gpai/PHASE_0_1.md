@@ -55,3 +55,19 @@ Source: https://github.com/mjmuntz-art/gridiron/actions/runs/49309410360/job/151
 Source: https://github.com/mjmuntz-art/gridiron/actions/runs/49310491087/job/151726417350
 
 14 regression, 8 grading and 5 market checks passed. 181 matched quotes, 8 missing opposite quotes, 2 ATD exclusions; 165 resolved matched rows. Model Brier 0.28547346 vs market 0.23998720; log loss 0.77208161 vs 0.67285288. Official matched n=98, Brier 0.29326437 vs 0.23814848. Separate vintage results including ties, zero floors, exclusions and source hashes preserved in COMPARISON_RUN_49310491087.json. P25 interpolated; no claim about original card quantiles. CLV warning (missing early pointer) is distinct from exact archived early-price comparison. Remaining gate: reconcile nine unresolved original rows against independent gamebooks, review matching identity and cutoff integrity, then freeze benchmark. No phase advancement yet.
+
+## Phase 0.1H — independent adjudication and integrity checks (2026-12-15)
+
+Inspected artifact https://github.com/mjmuntz-art/gridiron/actions/runs/49310491087/artifacts/16764090485, specifically results/graded_picks.csv and results/market_matched.csv. Nine outstanding picks resolved by independent postgame evidence under the frozen ledger rules, subject to conflict checks in the new grader:
+
+| Game | GSIS ID | Player | Rows | Adjudication | Evidence |
+|---|---|---|---:|---|---|
+| 2026_14_CHI_MIA | 00-0036275 | D'Andre Swift | 3 | Void | [NFL inactive list](https://fantasy-www.nfl.com/news/nfl-week-14-inactives-players-ruled-out-sunday-2026-season) |
+| 2026_14_TB_BAL | 00-0033921 | Chris Godwin Jr. | 2 | Void | [Buccaneers inactive report](https://www.buccaneers.com/news/bucs-ravens-inactives-chris-godwin-jr-sidelined-sundays-game) |
+| 2026_14_TEN_DET | 00-0039139 | Jahmyr Gibbs | 2 | Void | [Lions inactive report](https://www.detroitlions.com/news/inactives-lions-vs-titans-moore-gibbs-wagner) |
+| 2026_14_HOU_WAS | 00-0035685 | David Montgomery | 1 | Void | [Texans December 9 reserve/injured transaction](https://www.houstontexans.com/news/houston-texans-transactions-12-09-2026); absence in snap feed |
+| 2026_14_KC_CIN | 00-0038619 | Andrei Iosivas | 1 | Loss, 0 receptions | [NFL gamebook](https://static.www.nfl.com/image/upload/v1797247466/gamecenter/ac412c64-4feb-11f1-abca-2c54536568a9.pdf), pp. 3,18 (15 offensive snaps; no credited receptions) |
+
+Recalculated from the second-run artifact with these nine changes only (not final stricter market matching): official 41–62, 8 void, 4 pending; flagged 37–36, 3 pending; total 78–98, 8 void, 7 pending. 166 matched resolved binary rows, model Brier 0.28648629 vs market 0.24053434. The pinned 14-game cutoff is preserved; Monday game remains pending in this particular audit even after the real game finishes. A separate later actuals vintage may be evaluated without changing the original ledger. Postgame adjudications never become forecast inputs.
+
+Research commit 61597e2ee7b18f46d9c6cc4042947c5668829dd9 adds identity checks against GSIS names, schedule verification, per-game forecast archive/capture cutoff, provider schedule matching, and source-linked adjudication with disagreement detection. Research run https://github.com/mjmuntz-art/gridiron/actions/runs/49544426084 started; results not yet verified at time of this entry. No changes to main or production. Hourly automation remains paused. Phase 0.1 remains open until the run is inspected and final gates are met; no final qualification based on a green run alone.
