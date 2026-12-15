@@ -39,7 +39,7 @@ Jacoby Brissett,pass_att,UNDER,33.5,-109.0,0.5215,,,,,0.1723
 D'Andre Swift,rush_yds,UNDER,54.5,-109.0,0.5215,,,,,0.168
 DeVonta Smith,rec,OVER,5.5,-121.0,0.5475,,,,,0.1668
 Audric Estime,rush_yds,UNDER,41.5,-114.0,0.5327,,,,,0.1662
-Mason Rudolph,cmp,OVER,17.5,-112.0,0.5283,0.5,-0.0283,17.5,0.0,0.1656
+Mason Rudolph,cmp,OVER,17.5,-112.0,0.5283,0.469,-0.0593,17.5,0.0,0.1656
 Anthony Richardson Sr.,pass_yds,OVER,163.5,-112.0,0.5283,,,,,0.1637
 Jonathan Taylor,rush_yds,UNDER,71.5,-112.0,0.5283,,,,,0.1636
 C.J. Stroud,cmp,UNDER,23.5,-113.0,0.5305,,,,,0.1634
@@ -72,7 +72,7 @@ Cade Otton,rec,UNDER,2.5,135.0,0.4255,,,,,0.1255
 Jaxon Smith-Njigba,rec_yds,UNDER,99.5,-114.0,0.5327,,,,,0.1247
 Marvin Harrison Jr.,rec,UNDER,2.5,114.0,0.4673,,,,,0.1245
 Rome Odunze,rec,UNDER,3.5,104.0,0.4902,,,,,0.122
-Mason Rudolph,pass_att,OVER,29.5,-130.0,0.5652,0.5123,-0.0529,30.5,1.0,0.1205
+Mason Rudolph,pass_att,OVER,29.5,-130.0,0.5652,0.4899,-0.0753,29.5,0.0,0.1205
 Mike Gesicki,rec_yds,UNDER,21.5,-114.0,0.5327,,,,,0.1203
 Cam Ward,rush_yds,UNDER,17.5,-112.0,0.5283,,,,,0.1182
 Josh Allen,rush_yds,UNDER,30.5,-114.0,0.5327,0.5,-0.0327,30.5,-0.0,0.1181
@@ -125,7 +125,7 @@ Xavier Smith,rec,OVER,0.5,-208.0,0.6753,,,,,0.0798
 J.J. McCarthy,rush_yds,UNDER,15.5,-118.0,0.5413,,,,,0.0793
 Blake Corum,rec,OVER,2.5,-124.0,0.5536,,,,,0.0791
 Ted Hurst III,rec,OVER,1.5,-175.0,0.6364,,,,,0.0779
-Germie Bernard,rec_yds,OVER,19.5,-108.0,0.5192,0.5021,-0.0171,19.5,0.0,0.0779
+Germie Bernard,rec_yds,OVER,19.5,-108.0,0.5192,0.5047,-0.0145,20.5,1.0,0.0779
 Marvin Harrison Jr.,rec_yds,UNDER,35.5,-113.0,0.5305,,,,,0.0774
 Jalen Coker,rec_yds,UNDER,50.5,-114.0,0.5327,,,,,0.0772
 Courtland Sutton,rec,UNDER,2.5,-125.0,0.5556,,,,,0.0771
@@ -138,7 +138,7 @@ Brock Purdy,cmp,OVER,20.5,-106.0,0.5146,,,,,0.0754
 Shedeur Sanders,cmp,UNDER,19.5,-126.0,0.5575,,,,,0.0751
 Blake Corum,rec_yds,OVER,24.5,180.0,0.3571,,,,,0.0742
 Bo Nix,pass_yds,OVER,202.5,-114.0,0.5327,,,,,0.0736
-Mason Rudolph,pass_yds,OVER,180.5,-112.0,0.5283,,,181.5,1.0,0.0726
+Mason Rudolph,pass_yds,OVER,180.5,-112.0,0.5283,,,182.5,2.0,0.0726
 Pat Freiermuth,rec,OVER,2.5,118.0,0.4587,0.4718,0.0131,2.5,0.0,0.0719
 Saquon Barkley,rush_yds,UNDER,57.5,-114.0,0.5327,,,,,0.0716
 Ted Hurst III,rec_yds,OVER,24.5,-110.0,0.5238,,,,,0.0714
