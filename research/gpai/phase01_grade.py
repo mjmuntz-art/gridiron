@@ -11,6 +11,7 @@ SOURCES = {
     "stats": "stats_player/stats_player_week_2026.parquet",
     "snaps": "snap_counts/snap_counts_2026.parquet",
     "players": "players/players.parquet",
+    "schedule": "schedules/games.csv",
 }
 MAP = {"pass_yds":"passing_yards","pass_att":"attempts","cmp":"completions","rush_yds":"rushing_yards","rec":"receptions","rec_yds":"receiving_yards"}
 
@@ -105,13 +106,72 @@ def ip(odds):
         raise ValueError("invalid American price")
     return 100/(o+100) if o>0 else -o/(-o+100)
 
-def pair_market(row, odds, games):
+# Postgame adjudication only; these facts must never enter forecasting features.
+ADJUDICATION = {
+ ("2026_14_CHI_MIA","00-0036275"): {"name":"D'Andre Swift","team":"CHI","snap_zero":True,"source":"https://fantasy-www.nfl.com/news/nfl-week-14-inactives-players-ruled-out-sunday-2026-season","reason":"official game-day inactive list"},
+ ("2026_14_TB_BAL","00-0033921"): {"name":"Chris Godwin Jr.","team":"TB","snap_zero":True,"source":"https://www.buccaneers.com/news/bucs-ravens-inactives-chris-godwin-jr-sidelined-sundays-game","reason":"official team inactive announcement"},
+ ("2026_14_TEN_DET","00-0039139"): {"name":"Jahmyr Gibbs","team":"DET","snap_zero":True,"source":"https://www.detroitlions.com/news/inactives-lions-vs-titans-moore-gibbs-wagner","reason":"official team inactive announcement"},
+ ("2026_14_HOU_WAS","00-0035685"): {"name":"David Montgomery","team":"HOU","snap_zero":True,"source":"https://www.houstontexans.com/news/houston-texans-transactions-12-09-2026","reason":"reserve/injured transaction December 9; no offensive snaps in independent snap feed"},
+ ("2026_14_KC_CIN","00-0038619"): {"name":"Andrei Iosivas","team":"CIN","offense_snaps":15,"stat":"rec","actual":0,"source":"https://static.www.nfl.com/image/upload/v1797247466/gamecenter/ac412c64-4feb-11f1-abca-2c54536568a9.pdf","reason":"gamebook pp. 3,18: 15 offensive snaps; zero official receptions"},
+}
+def reconcile(row, result, stat, snap, completed):
+    key=(row["game_id"],row["player_id"])
+    evidence=ADJUDICATION.get(key)
+    if evidence is None or key[0] not in completed:
+        return result,""
+    if norm(row["player"])!=norm(evidence["name"]) or row["gteam"]!=evidence["team"]:
+        return ("unresolved_adjudication_identity",None,None),evidence["source"]
+    if evidence.get("snap_zero"):
+        if snap.get(key,0)>0 or result[0] in ("win","loss","push"):
+            return ("unresolved_conflicting_evidence",None,None),evidence["source"]
+        return grade(row,stat,snap|{key:0},completed),evidence["source"]
+    if row["stat"]!=evidence["stat"]:
+        return result,""
+    if key in snap and snap[key]!=evidence["offense_snaps"]:
+        return ("unresolved_conflicting_evidence",None,None),evidence["source"]
+    existing=stat.get(key,{}).get(MAP[row["stat"]])
+    if pd.notna(existing) and existing!=evidence["actual"]:
+        return ("unresolved_conflicting_evidence",None,None),evidence["source"]
+    return grade(row,stat|{key:stat.get(key,{})|{MAP[row["stat"]]:evidence["actual"]}},snap|{key:evidence["offense_snaps"]},completed),evidence["source"]
+
+def kickoff_map(schedule):
+    require(schedule,["game_id","season","week","gameday","gametime","home_team","away_team"],"schedule")
+    d=schedule[(schedule.season==2026)&(schedule.week==14)].copy()
+    if d.game_id.duplicated().any(): raise ValueError("duplicate schedule games")
+    d["kickoff"]=pd.to_datetime(d.gameday+" "+d.gametime,errors="coerce").dt.tz_localize("America/New_York",ambiguous="NaT",nonexistent="NaT").dt.tz_convert("UTC")
+    return d.set_index("game_id").to_dict("index")
+
+def before_kickoff(stamp, game):
+    if not game or pd.isna(game.get("kickoff")): return False
+    ts=pd.Timestamp(stamp)
+    return pd.notna(ts) and ts.tzinfo is not None and ts<game["kickoff"]
+
+def player_name_index(players):
+    columns=[c for c in ("display_name","full_name","football_name") if c in players]
+    if not columns: raise ValueError("no player identity names")
+    index={}
+    for _,r in players.iterrows():
+        if pd.isna(r.gsis_id): continue
+        for c in columns:
+            if pd.notna(r[c]) and norm(r[c]):
+                index.setdefault(norm(r[c]),set()).add(r.gsis_id)
+    return index
+
+def pair_market(row, odds, games, names=None, schedule=None):
     # Exact selected quote, then opposite side on the same event, entity, book,
     # line, capture and alternate/main designation. No closing-price substitution.
     if row["stat"]=="atd":
         return "atd_excluded",None
     if float(row["line"])%1!=.5:
         return "non_half_line_excluded",None
+    if names is not None and names.get(norm(row["player"]),set())!={row["player_id"]}:
+        return "canonical_identity_unverified",None
+    if schedule is not None:
+        sg=schedule.get(row["game_id"])
+        if not before_kickoff(row["captured_at"],sg) or not before_kickoff("2026-12-09T19:30:58Z",sg):
+            return "schedule_cutoff_unverified",None
+        if row["gteam"] not in (sg["home_team"],sg["away_team"]):
+            return "player_team_mismatch",None
     side=row["side"]
     if side not in ("OVER","UNDER"):
         return "invalid_side",None
@@ -128,6 +188,8 @@ def pair_market(row, odds, games):
     # Verify provider event against both team nicknames, not player name alone.
     if not NICK.get(game["home"]) or not NICK.get(game["away"]) or NICK[game["home"]] not in norm(s.home_name) or NICK[game["away"]] not in norm(s.away_name):
         return "event_team_mismatch",None
+    if schedule is not None and s.kickoff_utc!=schedule[row["game_id"]]["kickoff"]:
+        return "provider_schedule_mismatch",None
     if pd.isna(s.kickoff_utc) or s.capture_utc>=s.kickoff_utc:
         return "not_pregame",None
     other=odds.loc[(odds.event_id==s.event_id)&(odds.player_key==s.player_key)&(odds.stat==s.stat)&(odds.book==s.book)&(odds.line==s.line)&(odds.alt==s.alt)&(odds.capture_utc==s.capture_utc)&(odds.kickoff_utc==s.kickoff_utc)&(odds.side==("UNDER" if side=="OVER" else "OVER"))].drop_duplicates()
@@ -140,14 +202,14 @@ def binary_scores(y,p):
     q=p.clip(1e-12,1-1e-12)
     return {"brier":float(((p-y)**2).mean()),"log_loss":float((-y*q.map(math.log)-(1-y)*(1-q).map(math.log)).mean())}
 
-def market_audit(repo,out,p,g):
+def market_audit(repo,out,p,g,names,schedule):
     raw=subprocess.check_output(["git","-C",str(repo),"show",f"{VINTAGE}:data/odds/2026_wk14_early.parquet"])
     odds=pd.read_parquet(io.BytesIO(raw))
     require(odds,["player","stat","book","side","line","odds","alt","captured_at","commence","event_id","player_key","home_name","away_name"],"early odds")
     odds["capture_utc"]=pd.to_datetime(odds.captured_at,utc=True,errors="coerce")
     odds["kickoff_utc"]=pd.to_datetime(odds.commence,utc=True,errors="coerce")
     games=g.set_index("game_id").to_dict("index")
-    pairs=[pair_market(r,odds,games) for r in p.to_dict("records")]
+    pairs=[pair_market(r,odds,games,names,schedule) for r in p.to_dict("records")]
     m=p.copy()
     m[["market_status","no_vig_p"]]=pd.DataFrame(pairs,index=p.index)
     def score(x):
@@ -162,7 +224,7 @@ def market_audit(repo,out,p,g):
     (out/"market_summary.json").write_text(json.dumps(result,indent=2,allow_nan=False)+"\n")
     print("MARKET AUDIT",json.dumps(result,allow_nan=False),flush=True)
 
-def vintage_audit(repo,out,stat,snap,completed):
+def vintage_audit(repo,out,stat,snap,completed,schedule):
     raw=subprocess.check_output(["git","-C",str(repo),"show",f"{VINTAGE}:data/report/props.json"])
     report=json.loads(raw)
     metadata={x["label"]:x["value"] for x in report["meta"]}
@@ -174,6 +236,7 @@ def vintage_audit(repo,out,stat,snap,completed):
         field=VINTAGE_MAP.get(row["stat"])
         status="eligible"
         if field is None: status="unsupported_stat"
+        elif not before_kickoff(metadata["Generated"],schedule.get(k[0])) or not before_kickoff("2026-12-09T19:30:58Z",schedule.get(k[0])): status="schedule_cutoff_unverified"
         elif k[0] not in completed: status="pending_game"
         elif k not in snap or pd.isna(snap[k]): status="unresolved_participation"
         elif snap[k]==0: status="zero_offensive_snaps"
@@ -215,7 +278,19 @@ def comparison_self_test():
     assert pair_market(row,o,{"g":{"home":"NE","away":"GB"}})[0]=="event_team_mismatch"
     assert pair_market(row|{"line":4},o,games)[0]=="non_half_line_excluded"
     assert pair_market(row,pd.concat([o,o.iloc[[1]].assign(odds=110)]),games)[0]=="opposite_quote_ambiguous"
-    print("5 market matching checks passed",flush=True)
+    assert pair_market(row|{"player_id":"wrong"},o,games,{"player":{"right"}})[0]=="canonical_identity_unverified"
+    assert before_kickoff(ts,{"kickoff":common["kickoff_utc"]})
+    assert not before_kickoff(common["kickoff_utc"],{"kickoff":common["kickoff_utc"]})
+    assert not before_kickoff(ts,None)
+    assert not before_kickoff("2026-12-09",{"kickoff":common["kickoff_utc"]})
+    assert pair_market(row|{"player_id":"p","gteam":"BUF"},o,games,{"player":{"p"}},{"g":{"kickoff":ts,"home_team":"BUF","away_team":"GB"}})[0]=="schedule_cutoff_unverified"
+    print("11 market and chronology checks passed",flush=True)
+    sample=dict(game_id="2026_14_KC_CIN",player_id="00-0038619",player="Andrei Iosivas",gteam="CIN",stat="rec",side="OVER",line=1.5,odds=-110,stake=1)
+    key=(sample["game_id"],sample["player_id"])
+    result=grade(sample,{}, {key:15},{key[0]})
+    assert reconcile(sample,result,{}, {key:15},{key[0]})[0]==("loss",0.,-1.)
+    assert reconcile(sample,result,{}, {key:14},{key[0]})[0][0]=="unresolved_conflicting_evidence"
+    print("2 adjudication checks passed",flush=True)
 
 
 def main():
@@ -245,7 +320,7 @@ def main():
     out.mkdir(parents=True)
     inputs={}
     for name,path in SOURCES.items():
-        dst=out/f"{name}.parquet"
+        dst=out/(f"{name}.csv" if name=="schedule" else f"{name}.parquet")
         url=BASE+path
         print(f"Fetching {name} from nflverse",flush=True)
         urllib.request.urlretrieve(url,dst)
@@ -258,6 +333,8 @@ def main():
     stat=s.set_index(["game_id","player_id"]).to_dict("index")
     ids=pd.read_parquet(out/"players.parquet")
     require(ids,["gsis_id","pfr_id"],"player identity")
+    names=player_name_index(ids)
+    schedule=kickoff_map(pd.read_csv(out/"schedule.csv"))
     ids=ids[["gsis_id","pfr_id"]].dropna().drop_duplicates()
     ambiguous=ids[ids.pfr_id.duplicated(keep=False)].pfr_id.unique()
     ids=ids[~ids.pfr_id.isin(ambiguous)]
@@ -270,15 +347,20 @@ def main():
         raise ValueError("duplicate mapped snap-count keys")
     snap=n.set_index(["game_id","gsis_id"]).offense_snaps.to_dict()
     rows=[grade(r,stat,snap,completed) for r in p.to_dict("records")]
-    p[["audit_result","audit_actual","audit_profit"]]=pd.DataFrame(rows,index=p.index)
-    summary={"baseline_commit":REF,"completed_game_count":len(completed),"frozen_ledger_sha256":hashlib.sha256(praw).hexdigest(),"frozen_games_sha256":hashlib.sha256(graw).hexdigest(),"inputs":inputs,"ambiguous_pfr_ids":len(ambiguous),"unmapped_snap_rows":unmapped,"all":metrics(p),"by_card":{str(k):metrics(v) for k,v in p.groupby("card")},"by_card_stat":{f"{k[0]}:{k[1]}":metrics(v) for k,v in p.groupby(["card","stat"])},"limitations":["Selected-side binary scores exclude pushes and voids; no-vig comparison not yet implemented.","ATD follows frozen rushing/receiving-TD definition, not necessarily actual book settlement rules.","Reconcile unresolved rows against official gamebooks; never assume missing stats mean zero.","Median MAE is selected-card only; not whole player universe."]}
+    p[["original_audit_result","original_audit_actual","original_audit_profit"]]=pd.DataFrame(rows,index=p.index)
+    reconciled=[reconcile(r,res,stat,snap,completed) for r,res in zip(p.to_dict("records"),rows)]
+    p[["audit_result","audit_actual","audit_profit"]]=pd.DataFrame([x[0] for x in reconciled],index=p.index)
+    p["adjudication_source"]=[x[1] for x in reconciled]
+    p[p.adjudication_source!=""].to_csv(out/"adjudicated_picks.csv",index=False)
+    print("ADJUDICATION",p.loc[p.adjudication_source!="",["game_id","player","stat","original_audit_result","audit_result","audit_actual"]].to_string(index=False),flush=True)
+    summary={"baseline_commit":REF,"completed_game_count":len(completed),"frozen_ledger_sha256":hashlib.sha256(praw).hexdigest(),"frozen_games_sha256":hashlib.sha256(graw).hexdigest(),"inputs":inputs,"ambiguous_pfr_ids":len(ambiguous),"unmapped_snap_rows":unmapped,"all":metrics(p),"by_card":{str(k):metrics(v) for k,v in p.groupby("card")},"by_card_stat":{f"{k[0]}:{k[1]}":metrics(v) for k,v in p.groupby(["card","stat"])},"limitations":["Selected-side binary scores exclude pushes and voids; matched market comparison is separate.","ATD follows frozen rushing/receiving-TD definition, not necessarily actual book settlement rules.","Reconcile unresolved rows against official gamebooks; never assume missing stats mean zero.","Median MAE is selected-card only; not whole player universe."]}
     (out/"frozen_picks.csv").write_bytes(praw)
     (out/"frozen_games.csv").write_bytes(graw)
     p.to_csv(out/"graded_picks.csv",index=False)
     (out/"summary.json").write_text(json.dumps(summary,indent=2,allow_nan=False)+"\n")
     print(json.dumps(summary,indent=2,allow_nan=False))
-    market_audit(repo,out,p,g)
-    vintage_audit(repo,out,stat,snap,completed)
+    market_audit(repo,out,p,g,names,schedule)
+    vintage_audit(repo,out,stat,snap,completed,schedule)
 
 if __name__=="__main__":
     main()
