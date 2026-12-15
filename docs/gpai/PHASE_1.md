@@ -1,6 +1,6 @@
 # GPAI Phase 1 — data foundation and player identity
 
-Status: initiated; no Phase 1 acceptance or model training yet. Phase 0.1 frozen reference: a45670eccade9faacd3883bd9da7ff92ecbda655; INTEGRITY_RUN_49544426084.json. Research only, no new required paid data, no production writes.
+Status: 1A synthetic identity/provenance contract implementation passed; real-data crosswalk and coverage validation pending. No Phase 1 acceptance or model training yet. Phase 0.1 frozen reference: a45670eccade9faacd3883bd9da7ff92ecbda655; INTEGRITY_RUN_49544426084.json. Research only, no new required paid data, no production writes.
 
 ## 1A — identity and provenance
 - Build canonical GSIS identity index and time-scoped source-specific aliases. Normalize spelling/punctuation but retain original labels; collision or missing evidence fails closed. Never infer identity solely from a name or current team. Crosswalk provider event/player keys, PFR IDs, GSIS IDs, roster season/week, and team at event time. Preserve unresolved and ambiguous records, including 11 excluded early-market selections in Phase 0.1. Do not retroactively change frozen metrics.
@@ -19,3 +19,24 @@ Status: initiated; no Phase 1 acceptance or model training yet. Phase 0.1 frozen
 
 ## First implementation
 Build deterministic identity resolution and fail-closed temporal eligibility contracts with synthetic fixtures, then run a bounded research-only CI. Audit 11 excluded Phase 0.1 market rows separately using actual artifacts. No forecasts generated, no performance tuning. Full-week outcome evaluation may be recorded separately from the frozen 14-game benchmark.
+
+## 1A implementation checkpoint — 2026-12-15
+
+Isolated branch gpai/phase-1 from ff9e81c1200e6f4864d99facb146b0377371a27c; Phase 0.1 branch and frozen benchmark unchanged. Implementation commit 7c008d548c649a5b4232e6f7843f1de12c6a7d0b: research/gpai/phase1/identity.py, test_identity.py, and branch-only .github/workflows/gpai-phase1.yml. Pure standard-library implementation; no credentials, downloads, paid APIs, forecasting or production writes. One result per input, original order retained; explicit external ID + event scope + verified alias label + game-specific roster; duplicate exact records deduplicated, conflicting mappings excluded; no name-only fallback or inferred suffix removal. Immutable evidence records carry SHA-256, retrieval and availability timestamps, availability evidence, schema/transform versions, and effective intervals. Unknown availability is ineligible; kickoff cutoff strict, publication cutoff inclusive.
+
+Verified execution (not inferred from green CI): https://github.com/mjmuntz-art/gridiron/actions/runs/49571985657/job/152639719476 — 35/35 distinct unittest cases passed (27 identity and 8 provenance); 0.002s reported test time. Evidence artifact https://github.com/mjmuntz-art/gridiron/actions/runs/49571985657/artifacts/16895488590 ; artifact ZIP SHA-256 365546e7eff5ce0c6d1fad5f198d5a9216995341373bbd4e2c4d50f3523797ae. This approves the synthetic contract checkpoint only, not 1A or Phase 1 as a whole.
+
+### Real-data identity exclusion inventory
+Read results/market_matched.csv directly from frozen integrity artifact 16880744023 (run 49544426084). Eleven canonical-identity exclusions concern seven distinct GSIS IDs. These are original ledger labels, NOT independent identity confirmations:
+
+| Frozen ledger label | GSIS ID | Game ID | Excluded rows | Stats |
+|---|---|---|---:|---|
+| Anthony Richardson Sr. | 00-0039164 | 2026_14_IND_PHI | 4 | rush_yds, cmp, pass_yds, pass_att |
+| DeVonta Smith | 00-0036912 | 2026_14_IND_PHI | 2 | rec, rec_yds |
+| Travis Etienne Jr. | 00-0036973 | 2026_14_NO_CAR | 1 | rush_yds |
+| Josh Allen | 00-0034857 | 2026_14_BUF_GB | 1 | rush_yds |
+| Mike Washington | 00-0040878 | 2026_14_LAC_LV | 1 | rush_yds |
+| Aaron Jones Sr. | 00-0033293 | 2026_14_MIN_NE | 1 | rec |
+| James Cook III | 00-0037248 | 2026_14_BUF_GB | 1 | rush_yds |
+
+Possible suffix/name collision/alias issues are hypotheses, not confirmed causes. All eleven remain excluded from the frozen benchmark. Next: inspect canonical identity, event/provider crosswalk and historical roster sources for these seven; require evidence for each alias and temporal qualification. Event-to-game map and query kickoff in current contract are trusted inputs, not yet independently provenance-qualified; build a validated event/schedule adapter before real-data predictive use. Provenance metadata assertions need source-specific evidence validation, not merely a nonempty string. Coverage on actual historical data, durable source snapshot/manifest pipeline, and real crosswalk ambiguity rates are still outstanding. No new model may train until Phase 1 gates pass.
