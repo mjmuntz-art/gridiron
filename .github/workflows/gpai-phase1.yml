@@ -34,10 +34,10 @@ jobs:
           git rev-parse HEAD >> "$RUNNER_TEMP/gpai-phase1/environment.txt"
           python -m compileall -q research/gpai/phase1
           python -m unittest discover -s research/gpai/phase1 -p 'test_*.py' -v 2>&1 | tee "$RUNNER_TEMP/gpai-phase1/contracts.log"
-      - name: Audit free retrospective identity sources
+      - name: Replay frozen retrospective crosswalk evidence
         run: |
           set -o pipefail
-          python research/gpai/phase1/source_audit.py --repo "$GITHUB_WORKSPACE" --output "$RUNNER_TEMP/gpai-phase1/audit" 2>&1 | tee "$RUNNER_TEMP/gpai-phase1/source-audit.log"
+          python research/gpai/phase1/crosswalk.py --audit docs/gpai/SOURCE_AUDIT_RUN_49573302552.json --output "$RUNNER_TEMP/gpai-phase1/crosswalk.json" 2>&1 | tee "$RUNNER_TEMP/gpai-phase1/crosswalk.log"
       - name: Preserve test evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -46,6 +46,6 @@ jobs:
           path: |
             ${{ runner.temp }}/gpai-phase1/*.log
             ${{ runner.temp }}/gpai-phase1/*.txt
-            ${{ runner.temp }}/gpai-phase1/audit/*.json
+            ${{ runner.temp }}/gpai-phase1/*.json
           retention-days: 14
           if-no-files-found: error
