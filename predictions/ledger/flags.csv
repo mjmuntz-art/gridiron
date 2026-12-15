@@ -190,3 +190,66 @@ pick_id,thin,why
 2026_14|James Cook III|rush_yds|UNDER|92.5,False,
 2026_14|Fernando Mendoza|pass_att|OVER|29.5,False,
 2026_14|Noah Gray|rec|UNDER|1.5,False,
+2026_15|Kenneth Walker III|rush_yds|UNDER|87.5,True,back from a missed game (week 12)
+2026_15|Josh Allen|rush_yds|UNDER|45.5,False,
+2026_15|Blake Corum|rush_yds|UNDER|97.5,True,snap share swing (57% last 2 games vs 44% before)
+2026_15|Matthew Stafford|cmp|OVER|19.5,False,
+2026_15|Kyle Monangai|rush_yds|OVER|40.5,True,snap share swing (60% last 2 games vs 39% before)
+2026_15|Justin Herbert|rush_yds|UNDER|26.5,True,back from a missed game (week 12)
+2026_15|Jared Goff|rush_yds|OVER|2.5,False,
+2026_15|Patrick Mahomes|pass_yds|UNDER|234.5,False,
+2026_15|Sam Darnold|pass_yds|UNDER|224.5,False,
+2026_15|Tommy DeVito|rush_yds|UNDER|15.5,True,snap share swing (100% last 2 games vs 54% before)
+2026_15|Emmett Johnson|rush_yds|OVER|13.5,True,snap share swing (30% last 2 games vs 57% before)
+2026_15|Joe Milton III|rush_yds|UNDER|18.5,False,
+2026_15|Jaxon Smith-Njigba|rec_yds|UNDER|103.5,False,
+2026_15|Xavier Worthy|rec|OVER|1.5,False,
+2026_15|Matthew Stafford|pass_yds|OVER|231.5,False,
+2026_15|Josh Downs|rec|UNDER|3.5,False,
+2026_15|Jordan Addison|rec|UNDER|3.5,True,back from a missed game (week 12); snap share swing (56% last 2 games vs 93% before)
+2026_15|Colby Parkinson|rec_yds|OVER|25.5,False,
+2026_15|Kirk Cousins|rush_yds|OVER|0.5,False,
+2026_15|Patrick Mahomes|rush_yds|OVER|7.5,False,
+2026_15|Ty Johnson|rec_yds|UNDER|17.5,False,
+2026_15|Khalil Shakir|rec_yds|UNDER|55.5,False,
+2026_15|Emmett Johnson|rec_yds|UNDER|13.5,True,snap share swing (30% last 2 games vs 57% before)
+2026_15|Mike Evans|rec|UNDER|3.5,True,snap share swing (67% last 2 games vs 51% before)
+2026_15|Saquon Barkley|rush_yds|UNDER|48.5,True,snap share swing (48% last 2 games vs 32% before)
+2026_15|Keon Coleman|rec|OVER|1.5,True,back from a missed game (week 13)
+2026_15|DeVonta Smith|rec|OVER|4.5,False,
+2026_15|Caleb Williams|pass_att|UNDER|34.5,False,
+2026_15|Dalton Kincaid|rec_yds|UNDER|43.5,False,
+2026_15|George Kittle|rec_yds|UNDER|54.5,False,
+2026_15|Jameson Williams|atd|YES|0.5,False,
+2026_15|Justin Jefferson|rec|OVER|7.5,False,
+2026_15|Kaelon Black|rush_yds|UNDER|31.5,False,
+2026_15|Matthew Stafford|pass_att|OVER|30.5,False,
+2026_15|Eli Raridon|rec_yds|UNDER|20.5,False,
+2026_15|Caleb Williams|rush_yds|UNDER|17.5,False,
+2026_15|Luther Burden III|rec|OVER|4.5,False,
+2026_15|Omarion Hampton|rush_yds|OVER|60.5,False,
+2026_15|Christian McCaffrey|rec_yds|UNDER|33.5,False,
+2026_15|Caleb Williams|cmp|UNDER|22.5,False,
+2026_15|Tutu Atwell|rec|OVER|1.5,False,
+2026_15|Josh Downs|rec_yds|UNDER|40.5,False,
+2026_15|Ladd McConkey|rec|OVER|4.5,False,
+2026_15|Josh Allen|pass_yds|UNDER|254.5,False,
+2026_15|Dak Prescott|rush_yds|UNDER|10.5,False,
+2026_15|Justin Herbert|pass_yds|UNDER|220.5,True,back from a missed game (week 12)
+2026_15|Ryan Flournoy|rec|UNDER|3.5,False,
+2026_15|Kenneth Walker III|rec_yds|UNDER|17.5,True,back from a missed game (week 12)
+2026_15|Jordan Addison|rec_yds|UNDER|39.5,True,back from a missed game (week 12); snap share swing (56% last 2 games vs 93% before)
+2026_15|CeeDee Lamb|rec_yds|OVER|88.5,False,
+2026_15|George Pickens|rec_yds|OVER|64.5,False,
+2026_15|Justin Jefferson|rec_yds|OVER|82.5,False,
+2026_15|Brock Purdy|rush_yds|UNDER|20.5,True,back from a missed game (week 12)
+2026_15|Zach Charbonnet|rush_yds|UNDER|74.5,False,
+2026_15|Rashee Rice|rec_yds|UNDER|35.5,True,snap share swing (70% last 2 games vs 48% before)
+2026_15|Dalton Kincaid|rec|UNDER|3.5,False,
+2026_15|Blake Corum|rec|OVER|1.5,True,snap share swing (57% last 2 games vs 44% before)
+2026_15|Cooper Kupp|rec_yds|UNDER|20.5,True,snap share swing (42% last 2 games vs 76% before)
+2026_15|DeVonta Smith|rec_yds|OVER|56.5,False,
+2026_15|Tutu Atwell|rec_yds|OVER|20.5,False,
+2026_15|Keenan Allen|rec|UNDER|2.5,False,
+2026_15|Joe Milton III|cmp|OVER|16.5,False,
+2026_15|Dak Prescott|pass_att|UNDER|36.5,False,
