@@ -1,0 +1,41 @@
+name: GPAI Phase 1 Research
+on:
+  push:
+    branches: ['gpai/phase-1']
+    paths:
+      - 'research/gpai/phase1/**'
+      - '.github/workflows/gpai-phase1.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: gpai-phase1-research
+  cancel-in-progress: false
+jobs:
+  contracts:
+    if: github.ref == 'refs/heads/gpai/phase-1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Test identity and temporal contracts
+        run: |
+          set -o pipefail
+          mkdir -p "$RUNNER_TEMP/gpai-phase1"
+          python --version > "$RUNNER_TEMP/gpai-phase1/environment.txt"
+          git rev-parse HEAD >> "$RUNNER_TEMP/gpai-phase1/environment.txt"
+          python -m compileall -q research/gpai/phase1
+          python -m unittest discover -s research/gpai/phase1 -p 'test_*.py' -v 2>&1 | tee "$RUNNER_TEMP/gpai-phase1/contracts.log"
+      - name: Preserve test evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gpai-phase1-contracts-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/gpai-phase1/
+          retention-days: 14
+          if-no-files-found: error
