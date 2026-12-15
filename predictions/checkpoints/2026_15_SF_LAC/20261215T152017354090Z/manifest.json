@@ -1,0 +1,8 @@
+{
+  "game_id": "2026_15_SF_LAC",
+  "forecast_generated_at": "2026-12-15T15:20:17.335218+00:00",
+  "scheduled_kickoff_utc": "2026-12-18T01:15:00+00:00",
+  "github_run_id": "49573642150",
+  "github_run_attempt": "1",
+  "simulations": 10000
+}
