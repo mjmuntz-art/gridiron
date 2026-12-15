@@ -1,0 +1,8 @@
+{
+  "game_id": "2026_15_SEA_PHI",
+  "forecast_generated_at": "2026-12-15T15:23:02.845068+00:00",
+  "scheduled_kickoff_utc": "2026-12-19T22:00:00+00:00",
+  "github_run_id": "49573642150",
+  "github_run_attempt": "1",
+  "simulations": 10000
+}
