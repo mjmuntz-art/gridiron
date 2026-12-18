@@ -1,0 +1,64 @@
+player,stat,side,line,odds,bet_implied,close_fair,clv_pts,close_main_line,line_moved_our_way,edge_at_bet
+Kenneth Walker III,rush_yds,UNDER,87.5,-114.0,0.5327,,,,,0.2575
+Josh Allen,rush_yds,UNDER,45.5,-115.0,0.5349,,,,,0.2506
+Blake Corum,rush_yds,UNDER,97.5,-114.0,0.5327,,,,,0.2396
+Matthew Stafford,cmp,OVER,19.5,-118.0,0.5413,,,,,0.1934
+Kyle Monangai,rush_yds,OVER,40.5,-114.0,0.5327,,,,,0.1788
+Justin Herbert,rush_yds,UNDER,26.5,-120.0,0.5455,0.5071,-0.0384,26.5,-0.0,0.177
+Jared Goff,rush_yds,OVER,2.5,-114.0,0.5327,,,,,0.1698
+Patrick Mahomes,pass_yds,UNDER,234.5,-114.0,0.5327,,,,,0.1445
+Sam Darnold,pass_yds,UNDER,224.5,-114.0,0.5327,,,,,0.1313
+Tommy DeVito,rush_yds,UNDER,15.5,-114.0,0.5327,,,,,0.1225
+Emmett Johnson,rush_yds,OVER,13.5,-112.0,0.5283,,,,,0.118
+Joe Milton III,rush_yds,UNDER,18.5,-108.0,0.5192,,,,,0.1143
+Jaxon Smith-Njigba,rec_yds,UNDER,103.5,-111.0,0.5261,,,,,0.1139
+Xavier Worthy,rec,OVER,1.5,139.0,0.4184,,,,,0.1122
+Matthew Stafford,pass_yds,OVER,231.5,-114.0,0.5327,,,,,0.1096
+Josh Downs,rec,UNDER,3.5,125.0,0.4444,,,,,0.1066
+Jordan Addison,rec,UNDER,3.5,-135.0,0.5745,,,,,0.099
+Colby Parkinson,rec_yds,OVER,25.5,-114.0,0.5327,,,,,0.099
+Kirk Cousins,rush_yds,OVER,0.5,-120.0,0.5455,,,,,0.0987
+Patrick Mahomes,rush_yds,OVER,7.5,-114.0,0.5327,,,,,0.0986
+Ty Johnson,rec_yds,UNDER,17.5,-115.0,0.5349,,,,,0.0965
+Khalil Shakir,rec_yds,UNDER,55.5,-113.0,0.5305,,,,,0.0948
+Emmett Johnson,rec_yds,UNDER,13.5,-114.0,0.5327,,,,,0.0929
+Mike Evans,rec,UNDER,3.5,118.0,0.4587,0.4759,0.0172,3.5,-0.0,0.0923
+Saquon Barkley,rush_yds,UNDER,48.5,-115.0,0.5349,,,,,0.0892
+Keon Coleman,rec,OVER,1.5,-110.0,0.5238,,,,,0.0884
+DeVonta Smith,rec,OVER,4.5,-154.0,0.6063,,,,,0.0876
+Caleb Williams,pass_att,UNDER,34.5,-120.0,0.5455,,,,,0.0872
+Dalton Kincaid,rec_yds,UNDER,43.5,-110.0,0.5238,,,,,0.0861
+George Kittle,rec_yds,UNDER,54.5,-111.0,0.5261,0.4797,-0.0464,55.5,-1.0,0.0818
+Jameson Williams,atd,YES,0.5,250.0,0.2857,,,,,0.0803
+Justin Jefferson,rec,OVER,7.5,104.0,0.4902,,,,,0.0798
+Kaelon Black,rush_yds,UNDER,31.5,-111.0,0.5261,,,35.5,-4.0,0.0782
+Matthew Stafford,pass_att,OVER,30.5,-106.0,0.5146,,,,,0.0773
+Eli Raridon,rec_yds,UNDER,20.5,-114.0,0.5327,,,,,0.0752
+Caleb Williams,rush_yds,UNDER,17.5,-114.0,0.5327,,,,,0.0718
+Luther Burden III,rec,OVER,4.5,-118.0,0.5413,,,,,0.071
+Omarion Hampton,rush_yds,OVER,60.5,-114.0,0.5327,,,54.5,-6.0,0.0701
+Christian McCaffrey,rec_yds,UNDER,33.5,-114.0,0.5327,0.5,-0.0327,33.5,-0.0,0.068
+Caleb Williams,cmp,UNDER,22.5,-130.0,0.5652,,,,,0.0674
+Tutu Atwell,rec,OVER,1.5,-130.0,0.5652,,,,,0.0674
+Josh Downs,rec_yds,UNDER,40.5,-110.0,0.5238,,,,,0.0667
+Ladd McConkey,rec,OVER,4.5,-121.0,0.5475,0.6329,0.0854,5.5,1.0,0.0647
+Josh Allen,pass_yds,UNDER,254.5,-111.0,0.5261,,,,,0.0647
+Dak Prescott,rush_yds,UNDER,10.5,-114.0,0.5327,,,,,0.0644
+Justin Herbert,pass_yds,UNDER,220.5,-112.0,0.5283,0.5,-0.0283,225.5,-5.0,0.064
+Ryan Flournoy,rec,UNDER,3.5,-144.0,0.5902,,,,,0.0629
+Kenneth Walker III,rec_yds,UNDER,17.5,-115.0,0.5349,,,,,0.0622
+Jordan Addison,rec_yds,UNDER,39.5,-110.0,0.5238,,,,,0.0606
+CeeDee Lamb,rec_yds,OVER,88.5,-110.0,0.5238,,,,,0.0602
+George Pickens,rec_yds,OVER,64.5,-114.0,0.5327,,,,,0.0583
+Justin Jefferson,rec_yds,OVER,82.5,-114.0,0.5327,,,,,0.0583
+Brock Purdy,rush_yds,UNDER,20.5,-114.0,0.5327,,,17.5,3.0,0.058
+Zach Charbonnet,rush_yds,UNDER,74.5,-112.0,0.5283,,,,,0.0579
+Rashee Rice,rec_yds,UNDER,35.5,-114.0,0.5327,,,,,0.0578
+Dalton Kincaid,rec,UNDER,3.5,-115.0,0.5349,,,,,0.057
+Blake Corum,rec,OVER,1.5,-148.0,0.5968,,,,,0.0563
+Cooper Kupp,rec_yds,UNDER,20.5,-115.0,0.5349,,,,,0.0557
+DeVonta Smith,rec_yds,OVER,56.5,-112.0,0.5283,,,,,0.0543
+Tutu Atwell,rec_yds,OVER,20.5,-113.0,0.5305,,,,,0.0521
+Keenan Allen,rec,UNDER,2.5,128.0,0.4386,,,3.5,-1.0,0.0512
+Joe Milton III,cmp,OVER,16.5,-117.0,0.5392,,,,,0.0508
+Dak Prescott,pass_att,UNDER,36.5,-118.0,0.5413,,,,,0.0506
