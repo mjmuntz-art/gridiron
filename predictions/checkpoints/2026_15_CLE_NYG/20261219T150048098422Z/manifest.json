@@ -1,0 +1,8 @@
+{
+  "game_id": "2026_15_CLE_NYG",
+  "forecast_generated_at": "2026-12-19T15:00:47.990163+00:00",
+  "scheduled_kickoff_utc": "2026-12-20T18:00:00+00:00",
+  "github_run_id": "50500618393",
+  "github_run_attempt": "1",
+  "simulations": 10000
+}
