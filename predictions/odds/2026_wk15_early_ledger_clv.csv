@@ -1,27 +1,27 @@
 player,stat,side,line,odds,bet_implied,close_fair,clv_pts,close_main_line,line_moved_our_way,edge_at_bet
-Kenneth Walker III,rush_yds,UNDER,87.5,-114.0,0.5327,,,,,0.2575
+Kenneth Walker III,rush_yds,UNDER,87.5,-114.0,0.5327,0.5,-0.0327,87.5,-0.0,0.2575
 Josh Allen,rush_yds,UNDER,45.5,-115.0,0.5349,,,41.5,4.0,0.2506
 Blake Corum,rush_yds,UNDER,97.5,-114.0,0.5327,0.5,-0.0327,93.5,4.0,0.2396
 Matthew Stafford,cmp,OVER,19.5,-118.0,0.5413,0.4979,-0.0434,19.5,0.0,0.1934
 Kyle Monangai,rush_yds,OVER,40.5,-114.0,0.5327,0.5,-0.0327,38.5,-2.0,0.1788
 Justin Herbert,rush_yds,UNDER,26.5,-120.0,0.5455,0.5071,-0.0384,26.5,-0.0,0.177
 Jared Goff,rush_yds,OVER,2.5,-114.0,0.5327,0.5,-0.0327,2.5,0.0,0.1698
-Patrick Mahomes,pass_yds,UNDER,234.5,-114.0,0.5327,,,,,0.1445
+Patrick Mahomes,pass_yds,UNDER,234.5,-114.0,0.5327,,,228.5,6.0,0.1445
 Sam Darnold,pass_yds,UNDER,224.5,-114.0,0.5327,,,210.5,14.0,0.1313
-Tommy DeVito,rush_yds,UNDER,15.5,-114.0,0.5327,,,,,0.1225
-Emmett Johnson,rush_yds,OVER,13.5,-112.0,0.5283,,,,,0.118
+Tommy DeVito,rush_yds,UNDER,15.5,-114.0,0.5327,0.4947,-0.038,15.5,-0.0,0.1225
+Emmett Johnson,rush_yds,OVER,13.5,-112.0,0.5283,,,14.5,1.0,0.118
 Joe Milton III,rush_yds,UNDER,18.5,-108.0,0.5192,0.5,-0.0192,19.5,-1.0,0.1143
 Jaxon Smith-Njigba,rec_yds,UNDER,103.5,-111.0,0.5261,,,107.5,-4.0,0.1139
-Xavier Worthy,rec,OVER,1.5,139.0,0.4184,,,,,0.1122
+Xavier Worthy,rec,OVER,1.5,139.0,0.4184,0.3856,-0.0328,1.5,0.0,0.1122
 Matthew Stafford,pass_yds,OVER,231.5,-114.0,0.5327,,,228.5,-3.0,0.1096
-Josh Downs,rec,UNDER,3.5,125.0,0.4444,,,,,0.1066
+Josh Downs,rec,UNDER,3.5,125.0,0.4444,0.4229,-0.0215,3.5,-0.0,0.1066
 Jordan Addison,rec,UNDER,3.5,-135.0,0.5745,0.5101,-0.0644,3.5,-0.0,0.099
 Colby Parkinson,rec_yds,OVER,25.5,-114.0,0.5327,,,26.5,1.0,0.099
 Kirk Cousins,rush_yds,OVER,0.5,-120.0,0.5455,0.5124,-0.0331,0.5,0.0,0.0987
-Patrick Mahomes,rush_yds,OVER,7.5,-114.0,0.5327,,,,,0.0986
+Patrick Mahomes,rush_yds,OVER,7.5,-114.0,0.5327,,,5.5,-2.0,0.0986
 Ty Johnson,rec_yds,UNDER,17.5,-115.0,0.5349,,,14.5,3.0,0.0965
 Khalil Shakir,rec_yds,UNDER,55.5,-113.0,0.5305,0.5,-0.0305,56.5,-1.0,0.0948
-Emmett Johnson,rec_yds,UNDER,13.5,-114.0,0.5327,,,,,0.0929
+Emmett Johnson,rec_yds,UNDER,13.5,-114.0,0.5327,,,15.5,-2.0,0.0929
 Mike Evans,rec,UNDER,3.5,118.0,0.4587,0.4759,0.0172,3.5,-0.0,0.0923
 Saquon Barkley,rush_yds,UNDER,48.5,-115.0,0.5349,,,46.5,2.0,0.0892
 Keon Coleman,rec,OVER,1.5,-110.0,0.5238,0.4899,-0.0339,1.5,0.0,0.0884
@@ -33,27 +33,27 @@ Jameson Williams,atd,YES,0.5,250.0,0.2857,0.2778,-0.0079,0.5,,0.0803
 Justin Jefferson,rec,OVER,7.5,104.0,0.4902,0.4899,-0.0003,7.5,0.0,0.0798
 Kaelon Black,rush_yds,UNDER,31.5,-111.0,0.5261,,,35.5,-4.0,0.0782
 Matthew Stafford,pass_att,OVER,30.5,-106.0,0.5146,,,29.5,-1.0,0.0773
-Eli Raridon,rec_yds,UNDER,20.5,-114.0,0.5327,,,,,0.0752
+Eli Raridon,rec_yds,UNDER,20.5,-114.0,0.5327,,,18.5,2.0,0.0752
 Caleb Williams,rush_yds,UNDER,17.5,-114.0,0.5327,0.5,-0.0327,17.5,-0.0,0.0718
 Luther Burden III,rec,OVER,4.5,-118.0,0.5413,0.5323,-0.009,4.5,0.0,0.071
 Omarion Hampton,rush_yds,OVER,60.5,-114.0,0.5327,,,54.5,-6.0,0.0701
 Christian McCaffrey,rec_yds,UNDER,33.5,-114.0,0.5327,0.5,-0.0327,33.5,-0.0,0.068
 Caleb Williams,cmp,UNDER,22.5,-130.0,0.5652,0.5323,-0.0329,22.5,-0.0,0.0674
 Tutu Atwell,rec,OVER,1.5,-130.0,0.5652,0.4581,-0.1071,1.5,0.0,0.0674
-Josh Downs,rec_yds,UNDER,40.5,-110.0,0.5238,,,,,0.0667
+Josh Downs,rec_yds,UNDER,40.5,-110.0,0.5238,0.5215,-0.0023,41.5,-1.0,0.0667
 Ladd McConkey,rec,OVER,4.5,-121.0,0.5475,0.6329,0.0854,5.5,1.0,0.0647
 Josh Allen,pass_yds,UNDER,254.5,-111.0,0.5261,,,253.5,1.0,0.0647
 Dak Prescott,rush_yds,UNDER,10.5,-114.0,0.5327,0.5021,-0.0306,10.5,-0.0,0.0644
 Justin Herbert,pass_yds,UNDER,220.5,-112.0,0.5283,0.5,-0.0283,225.5,-5.0,0.064
 Ryan Flournoy,rec,UNDER,3.5,-144.0,0.5902,,,2.5,1.0,0.0629
-Kenneth Walker III,rec_yds,UNDER,17.5,-115.0,0.5349,,,,,0.0622
+Kenneth Walker III,rec_yds,UNDER,17.5,-115.0,0.5349,,,16.5,1.0,0.0622
 Jordan Addison,rec_yds,UNDER,39.5,-110.0,0.5238,,,45.5,-6.0,0.0606
 CeeDee Lamb,rec_yds,OVER,88.5,-110.0,0.5238,,,91.5,3.0,0.0602
 George Pickens,rec_yds,OVER,64.5,-114.0,0.5327,,,60.5,-4.0,0.0583
 Justin Jefferson,rec_yds,OVER,82.5,-114.0,0.5327,,,88.5,6.0,0.0583
 Brock Purdy,rush_yds,UNDER,20.5,-114.0,0.5327,,,17.5,3.0,0.058
 Zach Charbonnet,rush_yds,UNDER,74.5,-112.0,0.5283,,,73.5,1.0,0.0579
-Rashee Rice,rec_yds,UNDER,35.5,-114.0,0.5327,,,,,0.0578
+Rashee Rice,rec_yds,UNDER,35.5,-114.0,0.5327,,,34.5,1.0,0.0578
 Dalton Kincaid,rec,UNDER,3.5,-115.0,0.5349,0.5289,-0.006,3.5,-0.0,0.057
 Blake Corum,rec,OVER,1.5,-148.0,0.5968,0.5446,-0.0522,1.5,0.0,0.0563
 Cooper Kupp,rec_yds,UNDER,20.5,-115.0,0.5349,,,16.5,4.0,0.0557
