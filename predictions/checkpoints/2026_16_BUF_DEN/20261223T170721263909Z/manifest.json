@@ -1,0 +1,8 @@
+{
+  "game_id": "2026_16_BUF_DEN",
+  "forecast_generated_at": "2026-12-23T17:07:21.245120+00:00",
+  "scheduled_kickoff_utc": "2026-12-25T21:30:00+00:00",
+  "github_run_id": "51388142630",
+  "github_run_attempt": "1",
+  "simulations": 10000
+}
