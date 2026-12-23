@@ -1,0 +1,8 @@
+{
+  "game_id": "2026_16_TB_ATL",
+  "forecast_generated_at": "2026-12-23T17:17:56.515653+00:00",
+  "scheduled_kickoff_utc": "2026-12-27T18:00:00+00:00",
+  "github_run_id": "51388142630",
+  "github_run_attempt": "1",
+  "simulations": 10000
+}
