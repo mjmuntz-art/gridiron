@@ -253,3 +253,216 @@ pick_id,thin,why
 2026_15|Keenan Allen|rec|UNDER|2.5,False,
 2026_15|Joe Milton III|cmp|OVER|16.5,False,
 2026_15|Dak Prescott|pass_att|UNDER|36.5,False,
+2026_16|Jonnu Smith|rec|UNDER|1.5,True,snap share swing (59% last 2 games vs 20% before)
+2026_16|Sean Tucker|rush_yds|UNDER|75.5,True,back from a missed game (week 13); snap share swing (34% last 2 games vs 8% before)
+2026_16|Ladd McConkey|rec|UNDER|4.5,True,snap share swing (82% last 2 games vs 62% before)
+2026_16|Jahmyr Gibbs|rush_yds|UNDER|110.5,True,back from a missed game (week 14)
+2026_16|Jonnu Smith|rec_yds|UNDER|13.5,True,snap share swing (59% last 2 games vs 20% before)
+2026_16|Omarion Hampton|rec|UNDER|1.5,True,snap share swing (77% last 2 games vs 52% before)
+2026_16|C.J. Stroud|pass_yds|UNDER|222.5,False,
+2026_16|Justin Herbert|cmp|UNDER|20.5,False,
+2026_16|C.J. Stroud|cmp|UNDER|21.5,False,
+2026_16|Antonio Williams|rec|UNDER|3.5,True,back from a missed game (week 14)
+2026_16|Ladd McConkey|rec_yds|UNDER|60.5,True,snap share swing (82% last 2 games vs 62% before)
+2026_16|Anthony Richardson|rush_yds|UNDER|48.5,False,
+2026_16|Blake Corum|rush_yds|UNDER|76.5,False,
+2026_16|Tee Higgins|rec|UNDER|4.5,True,back from a missed game (week 13)
+2026_16|Anthony Richardson|cmp|OVER|16.5,False,
+2026_16|Brenton Strange|rec|UNDER|2.5,True,back from a missed game (week 13); new starting QB
+2026_16|Justin Herbert|rush_yds|UNDER|26.5,False,
+2026_16|Tee Higgins|rec_yds|UNDER|76.5,True,back from a missed game (week 13)
+2026_16|Nico Collins|rec_yds|UNDER|55.5,False,
+2026_16|Jordan Addison|rec|UNDER|3.5,False,
+2026_16|Joe Burrow|cmp|UNDER|25.5,False,
+2026_16|Will Howard|cmp|OVER|19.5,True,only 0 games this season; new starting QB
+2026_16|Dallas Goedert|rec|UNDER|3.5,True,back from injury (missed last game)
+2026_16|Josh Williams|rec|UNDER|2.5,True,only 3 games this season
+2026_16|Josh Williams|rec_yds|UNDER|18.5,True,only 3 games this season
+2026_16|Kenneth Walker III|rush_yds|UNDER|83.5,False,
+2026_16|Justin Herbert|pass_yds|UNDER|219.5,False,
+2026_16|Omar Cooper Jr.|rec|UNDER|2.5,True,back from a missed game (week 12)
+2026_16|Josh Allen|rush_yds|UNDER|39.5,False,
+2026_16|Nico Collins|rec|UNDER|4.5,False,
+2026_16|Christian McCaffrey|rec_yds|UNDER|38.5,False,
+2026_16|Jaylen Warren|rush_yds|UNDER|65.5,False,
+2026_16|Jacoby Brissett|pass_att|UNDER|34.5,False,
+2026_16|Ashton Dulin|rec|OVER|1.5,True,snap share swing (42% last 2 games vs 26% before)
+2026_16|Will Howard|pass_att|OVER|28.5,True,only 0 games this season; new starting QB
+2026_16|Brenton Strange|rec_yds|UNDER|28.5,True,back from a missed game (week 13); new starting QB
+2026_16|Caleb Williams|pass_att|UNDER|34.5,False,
+2026_16|Dallas Goedert|rec_yds|UNDER|27.5,True,back from injury (missed last game)
+2026_16|Bhayshul Tuten|rush_yds|UNDER|66.5,True,back from a missed game (week 13)
+2026_16|Mike Evans|rec|UNDER|4.5,False,
+2026_16|Kyle Pitts|rec|UNDER|4.5,True,new starting QB
+2026_16|Jacoby Brissett|rush_yds|OVER|5.5,False,
+2026_16|Omar Cooper Jr.|rec_yds|UNDER|27.5,True,back from a missed game (week 12)
+2026_16|Rico Dowdle|rush_yds|UNDER|35.5,False,
+2026_16|Emeka Egbuka|rec|UNDER|3.5,False,
+2026_16|Bhayshul Tuten|rec_yds|UNDER|14.5,True,back from a missed game (week 13); new starting QB
+2026_16|Javonte Williams|rush_yds|OVER|57.5,False,
+2026_16|Joe Burrow|pass_yds|UNDER|297.5,False,
+2026_16|Luther Burden III|rec_yds|UNDER|54.5,False,
+2026_16|Mike Evans|rec_yds|UNDER|62.5,False,
+2026_16|Mason Taylor|rec|UNDER|2.5,False,
+2026_16|J.K. Dobbins|rush_yds|UNDER|31.5,True,only 2 games this season
+2026_16|Luther Burden III|rec|UNDER|4.5,False,
+2026_16|Justin Herbert|pass_att|UNDER|31.5,False,
+2026_16|Josh Jacobs|rush_yds|UNDER|58.5,False,
+2026_16|Antonio Williams|rec_yds|UNDER|42.5,True,back from a missed game (week 14)
+2026_16|Jahmyr Gibbs|rec_yds|UNDER|36.5,True,back from a missed game (week 14)
+2026_16|Shedeur Sanders|rush_yds|UNDER|26.5,True,snap share swing (100% last 2 games vs 42% before)
+2026_16|Caleb Williams|rush_yds|UNDER|20.5,False,
+2026_16|Spencer Rattler|rush_yds|UNDER|20.5,False,
+2026_16|Chris Brooks|rush_yds|UNDER|7.5,False,
+2026_16|Chuba Hubbard|rush_yds|UNDER|87.5,False,
+2026_16|Garrett Wilson|rec|UNDER|4.5,False,
+2026_16|Will Howard|pass_yds|OVER|180.5,True,only 0 games this season; new starting QB
+2026_16|Makai Lemon|rec|UNDER|3.5,False,
+2026_16|Joe Burrow|pass_att|UNDER|36.5,False,
+2026_16|Kyle Pitts|rec_yds|UNDER|44.5,True,new starting QB
+2026_16|Tank Dell|rec_yds|UNDER|31.5,False,
+2026_16|Seth McGowan|rush_yds|UNDER|23.5,True,back from a missed game (week 14); snap share swing (17% last 2 games vs 28% before)
+2026_16|Bo Nix|rush_yds|OVER|9.5,False,
+2026_16|Baker Mayfield|rush_yds|UNDER|15.5,False,
+2026_16|Khalil Shakir|rec_yds|UNDER|52.5,False,
+2026_16|Keon Coleman|rec|OVER|1.5,True,back from a missed game (week 13)
+2026_16|Javonte Williams|rec|UNDER|2.5,False,
+2026_16|Christian McCaffrey|rec|UNDER|4.5,False,
+2026_16|George Kittle|rec_yds|UNDER|52.5,False,
+2026_16|Bhayshul Tuten|rec|UNDER|1.5,True,back from a missed game (week 13); new starting QB
+2026_16|Kenyon Sadiq|rec|UNDER|2.5,False,
+2026_16|Jacoby Brissett|pass_yds|UNDER|230.5,False,
+2026_16|DeVonta Smith|rec_yds|UNDER|58.5,False,
+2026_16|Kirk Cousins|cmp|UNDER|23.5,False,
+2026_16|Dalton Schultz|rec_yds|UNDER|23.5,False,
+2026_16|Marvin Harrison Jr.|rec_yds|UNDER|29.5,True,snap share swing (64% last 2 games vs 41% before)
+2026_16|Brock Bowers|rec_yds|UNDER|75.5,True,back from a missed game (week 12)
+2026_16|Rachaad White|rush_yds|OVER|4.5,True,snap share swing (24% last 2 games vs 35% before)
+2026_16|Jonah Coleman|rec|OVER|1.5,True,snap share swing (46% last 2 games vs 66% before)
+2026_16|Tyrone Tracy|rec|UNDER|1.5,True,back from a missed game (week 13); snap share swing (43% last 2 games vs 16% before)
+2026_16|Daniel Jones|rush_yds|OVER|7.5,True,only 0 games this season
+2026_16|Braelon Allen|rush_yds|UNDER|58.5,False,
+2026_16|D'Andre Swift|rec_yds|UNDER|16.5,True,back from a missed game (week 14)
+2026_16|Marvin Harrison Jr.|rec|UNDER|2.5,True,snap share swing (64% last 2 games vs 41% before)
+2026_16|Rico Dowdle|rec|OVER|1.5,True,new starting QB
+2026_16|Jordyn Tyson|rec|UNDER|3.5,False,
+2026_16|Kenyon Sadiq|rec_yds|UNDER|21.5,False,
+2026_16|Rome Odunze|rec|UNDER|3.5,False,
+2026_16|Woody Marks|rush_yds|OVER|36.5,False,
+2026_16|Jordan Addison|rec_yds|UNDER|49.5,False,
+2026_16|Tommy DeVito|pass_yds|OVER|183.5,True,snap share swing (100% last 2 games vs 63% before)
+2026_16|Savion Williams|rush_yds|UNDER|5.5,False,
+2026_16|Keon Coleman|rec_yds|OVER|16.5,True,back from a missed game (week 13)
+2026_16|Cade Otton|rec|UNDER|3.5,False,
+2026_16|Tory Horton|rec|UNDER|0.5,True,snap share swing (25% last 2 games vs 40% before)
+2026_16|Juwan Johnson|rec|UNDER|3.5,False,
+2026_16|Juwan Johnson|rec_yds|UNDER|36.5,False,
+2026_16|Kirk Cousins|rush_yds|OVER|0.5,False,
+2026_16|Xavier Worthy|rec|OVER|1.5,True,snap share swing (52% last 2 games vs 77% before)
+2026_16|Xavier Hutchinson|rec_yds|UNDER|29.5,False,
+2026_16|Denzel Boston|rec_yds|UNDER|36.5,True,snap share swing (54% last 2 games vs 81% before)
+2026_16|Dalton Schultz|rec|UNDER|2.5,False,
+2026_16|Omarion Hampton|rec_yds|UNDER|8.5,True,snap share swing (77% last 2 games vs 52% before)
+2026_16|Woody Marks|rec_yds|UNDER|13.5,False,
+2026_16|D'Andre Swift|rec|UNDER|2.5,True,back from a missed game (week 14)
+2026_16|Rachaad White|rec|UNDER|1.5,True,snap share swing (24% last 2 games vs 35% before)
+2026_16|Emmett Johnson|rush_yds|OVER|10.5,True,snap share swing (20% last 2 games vs 60% before)
+2026_16|Jayden Daniels|pass_att|UNDER|30.5,False,
+2026_16|Alvin Kamara|rec|OVER|0.5,True,snap share swing (14% last 2 games vs 28% before)
+2026_16|Sam Darnold|pass_att|UNDER|30.5,False,
+2026_16|Brock Bowers|rec|UNDER|5.5,True,back from a missed game (week 12)
+2026_16|Spencer Rattler|cmp|UNDER|22.5,False,
+2026_16|Baker Mayfield|cmp|UNDER|20.5,False,
+2026_16|Baker Mayfield|pass_att|UNDER|31.5,False,
+2026_16|Tyrone Tracy|rec_yds|UNDER|7.5,True,back from a missed game (week 13); snap share swing (43% last 2 games vs 16% before)
+2026_16|Breece Hall|rec_yds|UNDER|17.5,False,
+2026_16|Tank Dell|rec|UNDER|2.5,False,
+2026_16|Jayden Daniels|rush_yds|UNDER|28.5,False,
+2026_16|Ty Johnson|rec_yds|UNDER|15.5,False,
+2026_16|Troy Franklin|rec_yds|OVER|6.5,True,snap share swing (32% last 2 games vs 46% before)
+2026_16|Josh Jacobs|rec_yds|UNDER|20.5,False,
+2026_16|Jonah Coleman|rec_yds|OVER|8.5,True,snap share swing (46% last 2 games vs 66% before)
+2026_16|Myles Price|rec_yds|OVER|10.5,True,back from a missed game (week 14)
+2026_16|Tetairoa McMillan|rec|UNDER|4.5,False,
+2026_16|J.J. McCarthy|cmp|OVER|18.5,False,
+2026_16|James Cook|rec|UNDER|1.5,False,
+2026_16|Woody Marks|rec|UNDER|2.5,False,
+2026_16|Bryce Young|rush_yds|OVER|3.5,False,
+2026_16|Xavier Hutchinson|rec|UNDER|2.5,False,
+2026_16|Denzel Boston|rec|UNDER|2.5,True,snap share swing (54% last 2 games vs 81% before)
+2026_16|Makai Lemon|rec_yds|UNDER|30.5,False,
+2026_16|T.J. Hockenson|rec|UNDER|4.5,False,
+2026_16|Mack Hollins|rec_yds|OVER|30.5,False,
+2026_16|Tyrone Tracy|rush_yds|UNDER|22.5,True,back from a missed game (week 13); snap share swing (43% last 2 games vs 16% before)
+2026_16|Savion Williams|rec|UNDER|2.5,False,
+2026_16|James Cook|rec_yds|UNDER|8.5,False,
+2026_16|Breece Hall|rush_yds|UNDER|43.5,False,
+2026_16|Travis Etienne Jr.|rec|UNDER|2.5,False,
+2026_16|Aaron Jones|rec|UNDER|2.5,True,snap share swing (56% last 2 games vs 40% before)
+2026_16|Pat Bryant|rec_yds|UNDER|54.5,False,
+2026_16|Jahmyr Gibbs|rec|UNDER|4.5,True,back from a missed game (week 14)
+2026_16|DeVonta Smith|rec|UNDER|5.5,False,
+2026_16|Troy Franklin|rec|OVER|0.5,True,snap share swing (32% last 2 games vs 46% before)
+2026_16|Aaron Jones|rec_yds|UNDER|16.5,True,snap share swing (56% last 2 games vs 40% before)
+2026_16|Jordan Love|pass_yds|UNDER|265.5,False,
+2026_16|Chris Brooks|rec_yds|OVER|9.5,False,
+2026_16|C.J. Stroud|rush_yds|UNDER|12.5,False,
+2026_16|RJ Harvey|rec_yds|UNDER|31.5,False,
+2026_16|Jakobi Meyers|rec|OVER|3.5,True,new starting QB
+2026_16|Chris Brooks|rec|OVER|1.5,False,
+2026_16|Jalen Coker|rec_yds|UNDER|46.5,False,
+2026_16|Cade Otton|rec_yds|UNDER|27.5,False,
+2026_16|Dalton Kincaid|rec_yds|UNDER|37.5,False,
+2026_16|Brian Thomas Jr.|rec|OVER|1.5,True,new starting QB
+2026_16|Caleb Williams|cmp|UNDER|21.5,False,
+2026_16|Brock Purdy|pass_yds|UNDER|260.5,False,
+2026_16|Anthony Richardson|pass_yds|OVER|196.5,False,
+2026_16|Rachaad White|rec_yds|UNDER|6.5,True,snap share swing (24% last 2 games vs 35% before)
+2026_16|Emeka Egbuka|rec_yds|UNDER|37.5,False,
+2026_16|Matthew Golden|rec_yds|UNDER|75.5,False,
+2026_16|Garrett Wilson|rec_yds|UNDER|54.5,False,
+2026_16|Parker Washington|rec_yds|UNDER|73.5,True,back from a missed game (week 14); new starting QB
+2026_16|Anthony Gould|rec|OVER|2.5,True,snap share swing (65% last 2 games vs 36% before)
+2026_16|Tommy DeVito|cmp|OVER|17.5,True,snap share swing (100% last 2 games vs 63% before)
+2026_16|Tetairoa McMillan|rec_yds|UNDER|67.5,False,
+2026_16|Jared Goff|rush_yds|OVER|1.5,False,
+2026_16|Shedeur Sanders|pass_att|UNDER|32.5,True,snap share swing (100% last 2 games vs 42% before)
+2026_16|Xavier Worthy|rec_yds|OVER|11.5,True,snap share swing (52% last 2 games vs 77% before)
+2026_16|Roman Wilson|rec_yds|OVER|5.5,True,snap share swing (20% last 2 games vs 32% before); new starting QB
+2026_16|Rome Odunze|rec_yds|UNDER|59.5,False,
+2026_16|Ashton Dulin|rec_yds|OVER|14.5,True,snap share swing (42% last 2 games vs 26% before)
+2026_16|George Kittle|rec|UNDER|4.5,False,
+2026_16|Kirk Cousins|pass_att|UNDER|33.5,False,
+2026_16|Kyle Monangai|rec_yds|UNDER|6.5,True,snap share swing (60% last 2 games vs 38% before)
+2026_16|Savion Williams|rec_yds|UNDER|30.5,False,
+2026_16|Ja'Marr Chase|rec_yds|UNDER|95.5,False,
+2026_16|Kaelon Black|atd|YES|0.5,False,
+2026_16|CeeDee Lamb|rec|UNDER|6.5,False,
+2026_16|Khalil Shakir|rec|UNDER|4.5,False,
+2026_16|Mike Gesicki|rec_yds|UNDER|22.5,False,
+2026_16|Fernando Mendoza|pass_att|UNDER|30.5,False,
+2026_16|Brock Purdy|pass_att|UNDER|32.5,False,
+2026_16|Jakobi Meyers|rec_yds|OVER|44.5,True,new starting QB
+2026_16|Tommy DeVito|pass_att|OVER|28.5,True,snap share swing (100% last 2 games vs 63% before)
+2026_16|Pat Bryant|rec|UNDER|4.5,False,
+2026_16|Rico Dowdle|rec_yds|OVER|7.5,True,new starting QB
+2026_16|Andrei Iosivas|rec_yds|OVER|9.5,True,snap share swing (30% last 2 games vs 66% before)
+2026_16|Michael Pittman Jr.|rec_yds|OVER|8.5,True,snap share swing (40% last 2 games vs 59% before); new starting QB
+2026_16|Jordyn Tyson|rec_yds|UNDER|38.5,False,
+2026_16|Chris Olave|rec_yds|UNDER|73.5,False,
+2026_16|Mason Taylor|rec_yds|UNDER|23.5,False,
+2026_16|Tory Horton|rec_yds|UNDER|2.5,True,snap share swing (25% last 2 games vs 40% before)
+2026_16|Brevyn Spann-Ford|rec|UNDER|1.5,False,
+2026_16|Ryan Flournoy|rec|UNDER|2.5,False,
+2026_16|Baker Mayfield|pass_yds|UNDER|217.5,False,
+2026_16|Josh Jacobs|rec|UNDER|3.5,False,
+2026_16|Spencer Rattler|pass_yds|UNDER|243.5,False,
+2026_16|Tyler Warren|rec_yds|OVER|43.5,False,
+2026_16|Ja'Marr Chase|rec|UNDER|6.5,False,
+2026_16|Greg Dulcich|rec_yds|UNDER|27.5,True,new starting QB
+2026_16|T.J. Hockenson|rec_yds|UNDER|46.5,False,
+2026_16|Mike Gesicki|rec|UNDER|1.5,False,
+2026_16|Dohnte Meyers|rec|UNDER|0.5,True,snap share swing (26% last 2 games vs 40% before)
+2026_16|Brock Purdy|cmp|UNDER|21.5,False,
+2026_16|Patrick Mahomes|pass_att|UNDER|35.5,False,
+2026_16|Kyle Monangai|rec|UNDER|1.5,True,snap share swing (60% last 2 games vs 38% before)
