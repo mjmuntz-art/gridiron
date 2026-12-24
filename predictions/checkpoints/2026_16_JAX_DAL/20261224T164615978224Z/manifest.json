@@ -1,0 +1,8 @@
+{
+  "game_id": "2026_16_JAX_DAL",
+  "forecast_generated_at": "2026-12-24T16:46:15.798898+00:00",
+  "scheduled_kickoff_utc": "2026-12-28T01:20:00+00:00",
+  "github_run_id": "51626678019",
+  "github_run_attempt": "1",
+  "simulations": 10000
+}
