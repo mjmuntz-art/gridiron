@@ -1,0 +1,8 @@
+{
+  "game_id": "2026_16_HOU_PHI",
+  "forecast_generated_at": "2026-12-24T16:43:20.281516+00:00",
+  "scheduled_kickoff_utc": "2026-12-25T01:15:00+00:00",
+  "github_run_id": "51626678019",
+  "github_run_attempt": "1",
+  "simulations": 10000
+}
