@@ -1,0 +1,8 @@
+{
+  "game_id": "2026_16_WAS_MIN",
+  "forecast_generated_at": "2026-12-25T16:35:21.766102+00:00",
+  "scheduled_kickoff_utc": "2026-12-27T01:00:00+00:00",
+  "github_run_id": "51814741909",
+  "github_run_attempt": "1",
+  "simulations": 10000
+}
