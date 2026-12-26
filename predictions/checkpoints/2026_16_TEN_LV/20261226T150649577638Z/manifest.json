@@ -1,0 +1,8 @@
+{
+  "game_id": "2026_16_TEN_LV",
+  "forecast_generated_at": "2026-12-26T15:06:49.382135+00:00",
+  "scheduled_kickoff_utc": "2026-12-27T21:05:00+00:00",
+  "github_run_id": "51963891370",
+  "github_run_attempt": "1",
+  "simulations": 10000
+}
