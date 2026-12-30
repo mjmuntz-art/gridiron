@@ -1,0 +1,8 @@
+{
+  "game_id": "2026_17_SEA_CAR",
+  "forecast_generated_at": "2026-12-30T18:47:47.509502+00:00",
+  "scheduled_kickoff_utc": "2027-01-03T18:00:00+00:00",
+  "github_run_id": "52814277604",
+  "github_run_attempt": "1",
+  "simulations": 10000
+}
