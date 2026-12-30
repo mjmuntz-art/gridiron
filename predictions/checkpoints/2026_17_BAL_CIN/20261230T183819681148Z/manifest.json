@@ -1,0 +1,8 @@
+{
+  "game_id": "2026_17_BAL_CIN",
+  "forecast_generated_at": "2026-12-30T18:38:19.636520+00:00",
+  "scheduled_kickoff_utc": "2027-01-01T01:15:00+00:00",
+  "github_run_id": "52814277604",
+  "github_run_attempt": "1",
+  "simulations": 10000
+}
