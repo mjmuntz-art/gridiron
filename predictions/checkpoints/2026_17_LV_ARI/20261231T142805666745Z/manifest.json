@@ -1,0 +1,8 @@
+{
+  "game_id": "2026_17_LV_ARI",
+  "forecast_generated_at": "2026-12-31T14:28:05.575493+00:00",
+  "scheduled_kickoff_utc": "2027-01-03T21:05:00+00:00",
+  "github_run_id": "52981201230",
+  "github_run_attempt": "1",
+  "simulations": 10000
+}
